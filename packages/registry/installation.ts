@@ -1,0 +1,186 @@
+import { z } from "zod";
+import { eveItemIdSchema, eveRegistriesSchema } from "./eve-catalog";
+import { registryItemTemplate, registrySourcesSchema } from "./registry-source";
+import { agentConfigurationSchema } from "./agent-configuration";
+
+export const authProviders = ["google", "github", "vercel"] as const;
+export const authSelectionSchema = z
+  .array(z.enum(authProviders))
+  .min(1)
+  .transform((providers) => [...new Set(providers)]);
+export const defaultAuthProviders = [
+  "github",
+] satisfies (typeof authProviders)[number][];
+export const authProviderLabels = {
+  google: "Google OAuth",
+  github: "GitHub OAuth",
+  vercel: "Vercel OAuth",
+} satisfies Record<(typeof authProviders)[number], string>;
+export const authProviderEnv = {
+  google: ["AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"],
+  github: ["AUTH_GITHUB_ID", "AUTH_GITHUB_SECRET"],
+  vercel: ["VERCEL_APP_CLIENT_ID", "VERCEL_APP_CLIENT_SECRET"],
+} as const satisfies Record<(typeof authProviders)[number], readonly string[]>;
+
+const NONEMPTY_ADDRESS_LENGTH = 1;
+export const registryAddressSchema = z
+  .string()
+  .trim()
+  .min(NONEMPTY_ADDRESS_LENGTH);
+export const storageOptionsSchema = z.record(z.string(), z.unknown(), {
+  error: "Enter a valid JSON object.",
+});
+const storageSelectionSchema = z.strictObject({
+  options: storageOptionsSchema.default({}),
+  source: registryAddressSchema,
+});
+
+export const pickerOptions = [
+  { value: "none", label: "No picker", description: "Use the default model." },
+  {
+    value: "single",
+    label: "Single model",
+    description: "Choose one model per turn.",
+  },
+  {
+    value: "parallel",
+    label: "Parallel Responses",
+    description: "Compare replies and pick a branch.",
+  },
+] as const;
+
+const pickerPluginIds = new Set(["model-picker", "parallel-responses"]);
+const localPluginId = (id: string) => id.replace(/^@palines\//u, "");
+export const isPickerPlugin = (id: string) =>
+  pickerPluginIds.has(localPluginId(id));
+
+/** Registry addresses, not runtime flags. Creation and demo sync use the same input. */
+const installationSelectionSchema = z
+  .strictObject({
+    agent: agentConfigurationSchema.optional(),
+    eveRegistries: eveRegistriesSchema.optional(),
+    registrySources: registrySourcesSchema.optional(),
+    eve: z
+      .array(eveItemIdSchema)
+      .max(200)
+      .transform((items) => [...new Set(items)])
+      .optional(),
+    auth: authSelectionSchema.optional(),
+    plugins: z.array(registryAddressSchema).default([]),
+    gateway: registryAddressSchema.optional(),
+    storage: storageSelectionSchema.optional(),
+    sandbox: registryAddressSchema.optional(),
+    tools: z.array(registryAddressSchema).default([]),
+  })
+  .superRefine((selection, context) => {
+    if (
+      new Set(selection.plugins.filter(isPickerPlugin).map(localPluginId))
+        .size > 1
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["plugins"],
+        message: "Choose one model picker: model-picker or parallel-responses.",
+      });
+    }
+    for (const [index, source] of (selection.registrySources ?? []).entries()) {
+      const { namespace } = source;
+      const template =
+        namespace === undefined
+          ? undefined
+          : selection.eveRegistries?.[namespace];
+      if (template !== undefined && template !== registryItemTemplate(source)) {
+        context.addIssue({
+          code: "custom",
+          path: ["registrySources", index, "itemTemplate"],
+          message: `Use the same item template for ${namespace} throughout the preset.`,
+        });
+      }
+    }
+    const disabledDefaults = new Set<string>(
+      selection.agent?.disabledDefaultTools
+    );
+    for (const [index, id] of (selection.eve ?? []).entries()) {
+      if (disabledDefaults.has(id)) {
+        context.addIssue({
+          code: "custom",
+          path: ["eve", index],
+          message: `Remove the disable override before installing ${id}.`,
+        });
+      }
+      const namespace = id.startsWith("@") ? id.split("/")[0] : undefined;
+      if (
+        namespace !== undefined &&
+        !["@skills", "@palines"].includes(namespace) &&
+        selection.eveRegistries?.[namespace] === undefined
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["eve", index],
+          message: `Configure ${namespace} before selecting its items.`,
+        });
+      }
+    }
+  });
+
+type InstallationSelection = z.infer<typeof installationSelectionSchema>;
+
+export const composerPickerChoice = (
+  selection: Readonly<InstallationSelection>
+) => {
+  const ids = new Set(selection.plugins.map(localPluginId));
+  if (ids.has("parallel-responses")) {
+    return "parallel";
+  }
+  return ids.has("model-picker") ? "single" : "none";
+};
+
+export const withComposerPickerChoice = (
+  selection: Readonly<InstallationSelection>,
+  choice: ReturnType<typeof composerPickerChoice>
+): InstallationSelection => {
+  const plugins = selection.plugins.filter((id) => !isPickerPlugin(id));
+  if (choice === "single") {
+    plugins.push("model-picker");
+  }
+  if (choice === "parallel") {
+    plugins.push("parallel-responses");
+  }
+  return { ...selection, plugins };
+};
+
+// The reference app demonstrates file artifacts with optional viewers.
+const demoInstallation = installationSelectionSchema.parse({
+  plugins: [
+    "image-viewer",
+    "image-gallery",
+    "video-viewer",
+    "streamdown-math",
+    "streamdown-mermaid",
+    "spreadsheet-viewer",
+    "desktop",
+    "projects",
+    "feedback",
+    "parallel-responses",
+    "followup-suggestions",
+    "search",
+    "credits",
+    "guest-chat",
+    "model-preferences",
+    "ai-titles",
+    "sharing",
+    "mcp",
+    "attachment-uploads",
+  ],
+  gateway: "vercel",
+  sandbox: "default",
+  storage: { source: "vercel-blob" },
+  tools: [
+    "generate-image",
+    "generate-video",
+    "attach-workspace-file",
+    "deep-research",
+  ],
+});
+export { demoInstallation, installationSelectionSchema };
+export type { InstallationSelection };

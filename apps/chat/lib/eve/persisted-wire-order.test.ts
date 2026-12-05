@@ -1,0 +1,23 @@
+import { expect, it } from "vitest";
+import { createConversationInput } from "./contracts";
+import { createHash } from "node:crypto";
+import { eveMcpResult } from "./mcp-result";
+
+// Reordering accepted command fields changes persisted admission hashes.
+const creationWire =
+  '{"operationId":"11111111-1111-4111-8111-111111111111","modelId":"test/model","message":[{"type":"text","text":"hello"},{"type":"file","data":"/api/files/abcdefghijklmnopqrstuvwx.png","mediaType":"image/png","filename":"image.png"}],"fork":{"branchId":"22222222-2222-4222-8222-222222222222"}}';
+const digest = (value: string): string =>
+  createHash("sha256").update(value).digest("hex");
+
+it("preserves persisted creation hashes including attachment order", () => {
+  const parsed = createConversationInput.parse(JSON.parse(creationWire));
+  const serialized = JSON.stringify(parsed);
+  expect(digest(serialized)).toBe(digest(creationWire));
+});
+
+it("preserves serialized MCP result envelopes in durable transcripts", () => {
+  const wire =
+    '{"kind":"palines.mcp-result","output":{"ok":true},"modelOutput":{"type":"content","value":[{"type":"text","text":"hello"},{"type":"file","mediaType":"image/png","filename":"a.png","data":{"type":"data","data":"aGk="}}]}}';
+  const parsed = eveMcpResult.parse(JSON.parse(wire));
+  expect(JSON.stringify(parsed)).toBe(wire);
+});

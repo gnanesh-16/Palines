@@ -1,0 +1,12 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "spreadsheet-viewer",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/spreadsheet-viewer/chat-ui.ts",
+    "palines/plugins/spreadsheet-viewer/viewer-action.tsx",
+    "palines/plugins/spreadsheet-viewer/load.ts",
+    "palines/plugins/spreadsheet-viewer/preview.tsx"
+  ]
+}

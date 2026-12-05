@@ -1,0 +1,23 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "model-preferences",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/model-preferences/apply-model-preferences.ts",
+    "palines/plugins/model-preferences/chat-ui.ts",
+    "palines/plugins/model-preferences/settings-link.tsx",
+    "palines/plugins/model-preferences/model-preferences-queries.ts",
+    "palines/plugins/model-preferences/model-preferences-schema.ts",
+    "palines/plugins/model-preferences/model-row.tsx",
+    "palines/plugins/model-preferences/models-page.tsx",
+    "palines/plugins/model-preferences/models-settings.tsx",
+    "palines/plugins/model-preferences/models-table.tsx",
+    "palines/plugins/model-preferences/router.ts",
+    "palines/plugins/model-preferences/model-visibility.ts",
+    "app/(chat)/settings/models/page.tsx"
+  ],
+  "databaseSchemas": [
+    "palines/plugins/model-preferences/model-preferences-schema.ts"
+  ]
+}

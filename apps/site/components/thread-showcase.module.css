@@ -1,0 +1,431 @@
+.playground {
+  --thread-active: light-dark(#38382e, #e2e2d9);
+  --thread-running: light-dark(#3b6347, #b5c4b7);
+  --thread-stopped: light-dark(#735b32, #cbb691);
+  margin-top: 1.75rem;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+.playground button {
+  cursor: pointer;
+}
+.playground button:disabled {
+  cursor: not-allowed;
+}
+.playground button:focus-visible {
+  outline: 3px solid var(--thread-active);
+  outline-offset: 4px;
+}
+.playgroundTitle {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.brandGlyph {
+  width: 17px;
+  height: 17px;
+  color: var(--foreground);
+}
+.demoButton {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--card);
+  background: var(--thread-active);
+  border: 1px solid var(--thread-active);
+  border-radius: 7px;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
+}
+.demoButton:hover {
+  opacity: 0.9;
+  transform: translateY(-1px);
+}
+.demoButton:disabled {
+  opacity: 0.4;
+}
+.responseStatus {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  min-height: 16px;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.responseStatus[data-state="streaming"],
+.responseStatus[data-state="submitted"] {
+  color: var(--thread-running);
+}
+.responseStatus[data-state="stopped"] {
+  color: var(--thread-stopped);
+}
+.responseStatus[data-state="error"] {
+  color: light-dark(#a13d36, #eca09a);
+}
+.tokens {
+  margin-left: auto;
+  font-family: var(--font-geist-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+.streamingRing {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  border: 2px solid color-mix(in srgb, var(--thread-running) 22%, transparent);
+  border-top-color: var(--thread-running);
+  border-right-color: var(--thread-running);
+  border-radius: 50%;
+  animation: orbit 1.2s linear infinite;
+}
+.statusDot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 43rem;
+}
+.viewingBadge {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 10px;
+  color: var(--thread-active);
+}
+.viewingBadge > span {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.transcript {
+  flex: 1;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+  scroll-padding: 24px;
+}
+.message {
+  position: relative;
+  min-width: 0;
+}
+.message + .message {
+  margin-top: 32px;
+}
+.messageAuthor {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.assistantAvatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--thread-running);
+  background: color-mix(in srgb, var(--thread-running) 10%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--thread-running) 24%, transparent);
+  border-radius: 9px;
+}
+.currentTurn {
+  font-size: 9px;
+  font-weight: 500;
+  color: var(--thread-active);
+}
+.userMessage {
+  width: fit-content;
+  max-width: 82%;
+  margin-left: auto;
+}
+.userMessage .messageAuthor {
+  justify-content: flex-end;
+}
+.userMessage .messageBody {
+  padding: 12px 16px;
+  background: color-mix(in srgb, var(--thread-active) 8%, var(--secondary));
+  border: 1px solid color-mix(in srgb, var(--thread-active) 12%, transparent);
+  border-radius: 18px 18px 4px 18px;
+}
+.userMessage[data-selected="true"] .messageBody {
+  border-color: var(--thread-active);
+}
+.assistantMessage {
+  margin-right: 24px;
+}
+.assistantMessage .messageBody,
+.assistantMessage .messageActions,
+.assistantMessage > .responseStatus {
+  margin-left: 36px;
+}
+.assistantMessage > .responseStatus {
+  margin-top: 12px;
+}
+.messageActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-height: 28px;
+  margin-top: 8px;
+}
+.userMessage .messageActions {
+  justify-content: flex-end;
+}
+@media (max-width: 640px) {
+  .transcript {
+    padding: 20px 16px;
+  }
+  .assistantMessage {
+    margin-right: 0;
+  }
+  .assistantMessage .messageBody,
+  .assistantMessage .messageActions,
+  .assistantMessage > .responseStatus {
+    margin-left: 0;
+  }
+}
+.branchButton {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  height: 28px;
+  padding: 0 7px;
+  font-size: 10px;
+  color: var(--thread-active);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.branchButton:hover {
+  background: color-mix(in srgb, var(--thread-active) 8%, transparent);
+}
+.branchButton:disabled {
+  opacity: 0.4;
+}
+.composerContext {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.composerContext strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--thread-active);
+  white-space: nowrap;
+}
+.treePanel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 43rem;
+  border-left: 1px solid var(--border);
+}
+.treeScroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background-color: color-mix(in srgb, var(--secondary) 35%, var(--card));
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--muted-foreground) 20%, transparent) 0.75px,
+    transparent 0.75px
+  );
+  background-size: 16px 16px;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 10px 20px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
+}
+.legend > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.legendSelected {
+  width: 14px;
+  height: 3px;
+  background: var(--thread-active);
+  border-radius: 2px;
+}
+.edge {
+  stroke: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  stroke-width: 1.5;
+  transition: stroke 0.25s;
+}
+.selectedEdge {
+  stroke: var(--thread-active);
+  stroke-width: 3;
+  transition: stroke 0.25s;
+}
+.treeNode {
+  position: absolute;
+  width: 146px;
+  height: 88px;
+  padding: 10px;
+  text-align: left;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  box-shadow: 0 3px 7px #00000006;
+  transform: translate(-50%, -50%);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    background 0.2s;
+}
+.treeNode:hover {
+  border-color: var(--thread-active);
+  box-shadow: 0 4px 12px #00000012;
+}
+.treeNode[data-path="true"] {
+  background: color-mix(in srgb, var(--thread-active) 5%, var(--card));
+  border-color: color-mix(in srgb, var(--thread-active) 50%, var(--border));
+}
+.treeNode[aria-pressed="true"] {
+  padding: 9px;
+  border: 2px solid var(--thread-active);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--thread-active) 12%, transparent),
+    0 6px 18px #0000000d;
+}
+.treeNode[data-state="streaming"],
+.treeNode[data-state="submitted"] {
+  outline: 2px solid color-mix(in srgb, var(--thread-running) 60%, transparent);
+  outline-offset: 4px;
+  animation: breathe 1.8s ease-in-out infinite;
+}
+.nodeTitle {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.assistantGlyph {
+  font-size: 15px;
+  line-height: 14px;
+  color: var(--thread-running);
+}
+.nodePreview {
+  display: block;
+  margin: 7px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+}
+.promptLabel {
+  font-size: 9px;
+  color: var(--muted-foreground);
+}
+.selectedFlag {
+  position: absolute;
+  top: -18px;
+  left: 7px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  padding: 2px 6px;
+  font-size: 9px;
+  line-height: 13px;
+  color: var(--card);
+  background: var(--thread-active);
+  border-radius: 4px 4px 0 0;
+}
+.mapHint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+  border-top: 1px solid var(--border);
+}
+.demoFooter {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.demoFooter button {
+  display: flex;
+  flex-shrink: 0;
+  gap: 5px;
+  align-items: center;
+  cursor: pointer;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes breathe {
+  50% {
+    outline-color: var(--thread-running);
+    outline-offset: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .playground *,
+  .playground *::before {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 1023px) {
+  .treePanel {
+    height: 36rem;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
+@media (max-width: 600px) {
+  .playgroundTitle {
+    font-size: 13px;
+  }
+  .legend {
+    gap: 10px;
+  }
+  .conversation {
+    height: 40rem;
+  }
+}

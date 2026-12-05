@@ -1,0 +1,64 @@
+---
+title: Generate Video
+description: "Install video generation with a compatible gateway and durable storage, select a default video model, and display generated clips in chat."
+---
+
+## Select during creation
+
+```bash
+npx palines@beta create my-app --yes --video-generation-tool generate-video
+```
+
+Choose the built-in gateway implementation or an external registry item. The built-in tool needs a [gateway](/gateways/overview) supporting video models, a configured `ai.tools.video.default`, and durable [file storage](/storage).
+
+## Installation
+
+In a Palines app with registry-based media tools:
+
+```bash
+npx palines@beta add generate-video
+```
+
+Configure `ai.tools.video.default` in `chat.config.ts`. Installation makes the tool available without a separate `enabled` flag. You receive `palines/tools/generate-video/tool.ts`, `renderer.tsx`, and `palines.json`. Sync generates registrations and credential requirements. Fresh apps without video generation receive neither the built-in tool nor its renderer.
+
+## Behavior
+
+The built-in tool accepts a prompt, optional aspect ratio, and optional duration. It uploads the result through Files SDK. On success, the receipt’s `output` contains `fileId`, `videoUrl`, and `prompt`. Use the ID to identify the stored clip and the URL to play it. The renderer shows progress, the video player, or a failure message.
+
+The tool records a fixed estimate of 50 cents when the provider returns a clip, before uploading it. If storage fails, the error receipt still includes that estimate. Your provider determines the actual charge.
+
+### Parameters
+
+| Parameter         | Description                                    |
+| ----------------- | ---------------------------------------------- |
+| `prompt`          | Description of the video to generate           |
+| `aspectRatio`     | `16:9`, `9:16`, or `1:1`, defaulting to `16:9` |
+| `durationSeconds` | Duration from 1 to 10 seconds, defaulting to 5 |
+
+### Model selection
+
+If the selected chat model supports video output, the tool uses it. Otherwise, it uses `ai.tools.video.default`. Only the built-in Vercel gateway currently declares video support.
+
+```ts title="chat.config.ts"
+import { defineConfig } from "@/lib/config-schema";
+
+export default defineConfig({
+  ai: {
+    gateway: "vercel",
+    tools: {
+      video: { default: "xai/grok-imagine-video" },
+    },
+  },
+});
+```
+
+## External implementations
+
+```bash
+npx palines@beta create my-app --yes \
+  --video-generation-tool https://example.com/r/video-tool.json
+```
+
+Declare `slot: "generateVideo"` in registry metadata and the installed descriptor. Export a native EVE tool with your own schemas and optional renderer. Declare provider credentials in `envRequirements` so the installer and app ask for the selected variables. External tools can use their own provider without a gateway video default. Only one item can occupy this selection.
+
+See [Authoring Tools](/tools/authoring) for the shared request context and cost reporting.

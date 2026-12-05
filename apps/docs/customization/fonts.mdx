@@ -1,0 +1,72 @@
+---
+title: Fonts
+description: "Change the sans-serif and monospace fonts in the Next.js root layout, or load a local font file using the same CSS variables."
+---
+
+Palines uses [Geist](https://vercel.com/font) as the default font family for both sans-serif and monospace text. You can replace it with any font supported by `next/font`.
+
+## Default Setup
+
+The fonts are configured in `app/layout.tsx`:
+
+```tsx
+import { Geist, Geist_Mono } from "next/font/google";
+
+const geist = Geist({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const geistMono = Geist_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
+});
+```
+
+The CSS variables `--font-sans` and `--font-mono` are applied to the `<html>` element and referenced by Tailwind.
+
+## Changing Fonts
+
+### 1. Import your fonts
+
+Replace the imports in `app/layout.tsx`. Any [Google Font](https://fonts.google.com/) or local font works.
+
+```tsx
+import { Inter, JetBrains_Mono } from "next/font/google";
+
+const sans = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-sans",
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-mono",
+});
+```
+
+### 2. Update the class names
+
+In the same file, find where the font variables are applied to the `<html>` element and replace the old variable references with your new ones. Set `className` to `cn(sans.variable, mono.variable, "font-sans")`.
+
+Keep `--font-sans` and `--font-mono` so the existing Tailwind utilities pick up your new fonts. Preserve the other attributes on the root element.
+
+### Using local fonts
+
+For self-hosted fonts, use `next/font/local` instead:
+
+```tsx
+import localFont from "next/font/local";
+
+const myFont = localFont({
+  src: "./fonts/MyFont.woff2",
+  display: "swap",
+  variable: "--font-sans",
+});
+```
+
+Place font files in `app/fonts/`. The `src` path in `next/font/local` is resolved relative to the file that calls it (typically `app/layout.tsx`), so `./fonts/MyFont.woff2` maps to `app/fonts/MyFont.woff2`.

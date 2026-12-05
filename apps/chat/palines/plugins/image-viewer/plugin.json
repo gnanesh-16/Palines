@@ -1,0 +1,11 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "image-viewer",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/image-viewer/chat-ui.ts",
+    "palines/plugins/image-viewer/viewer-action.tsx",
+    "palines/plugins/image-viewer/image-modal.tsx"
+  ]
+}

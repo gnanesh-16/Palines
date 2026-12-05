@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "paths": { "@/*": ["../chat/*"] },
+    "allowJs": true,
+    "target": "ES2022",
+    "module": "Preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM"],
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "outDir": "dist",
+    "rootDir": "..",
+    "types": ["bun", "node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "scripts/**/*.ts",
+    "scripts/**/*.js",
+    "scripts/**/*.cjs"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

@@ -1,0 +1,167 @@
+"use client";
+
+import {
+  ChatBreadcrumbs,
+  ChatActions,
+  ChatHeaderActions,
+} from "@/components/chat-slots";
+
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown } from "@/components/app-icons";
+import { useState } from "react";
+import type { JSX as ReactJSX } from "react";
+import { toast } from "sonner";
+
+import { ChatHeaderView } from "@/components/chat-header-view";
+import { ChatMenuItems } from "@/components/chat-menu-items";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+} from "@/components/ui/breadcrumb";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { useTRPC } from "@/trpc/react";
+
+import { useEveDeletion } from "./eve-deletion-provider";
+import { useEveMetadataMutations } from "./use-eve-metadata-mutations";
+
+const EveChatHeader = ({
+  chatId,
+  branchId,
+  fallbackTitle,
+  hasMessages,
+}: {
+  readonly chatId: string;
+  readonly branchId: string;
+  readonly fallbackTitle: string;
+  readonly hasMessages: boolean;
+}): ReactJSX.Element => {
+  const trpc = useTRPC();
+  const identity = useQuery(trpc.eve.get.queryOptions({ id: chatId }));
+  const { rename, pin } = useEveMetadataMutations();
+  const openDeletion = useEveDeletion();
+  const [draft, setDraft] = useState<string>();
+  const title = identity.data?.title ?? fallbackTitle;
+  const save = (): void => {
+    if (draft === undefined) {
+      return;
+    }
+    const next = draft.trim();
+    setDraft(undefined);
+    if (next && next !== title) {
+      rename.mutate(
+        { id: chatId, title: next },
+        {
+          onSuccess: () => {
+            toast.success("Chat renamed successfully");
+          },
+        }
+      );
+    }
+  };
+  return (
+    <ChatHeaderView
+      actions={
+        hasMessages && (
+          <ChatHeaderActions
+            chat={{ id: chatId, title, branchId, state: "bound" }}
+          />
+        )
+      }
+      breadcrumb={
+        <Breadcrumb className="ml-2 min-w-0">
+          <BreadcrumbList className="flex-nowrap">
+            <ChatBreadcrumbs chatId={chatId} />
+            <BreadcrumbItem className="min-w-0">
+              {draft === undefined ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    aria-label={`Chat menu: ${title}`}
+                    className="group text-foreground hover:bg-muted focus-visible:ring-ring flex min-w-0 items-center gap-1.5 rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-medium transition focus-visible:ring-1 focus-visible:outline-none"
+                    type="button"
+                  >
+                    <span className="truncate">{title}</span>
+                    <ChevronDown
+                      aria-hidden
+                      className="text-muted-foreground size-4 shrink-0"
+                    />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuGroup>
+                      <ChatMenuItems
+                        pluginActions={
+                          <ChatActions
+                            chat={{
+                              id: chatId,
+                              title,
+                              branchId: hasMessages ? branchId : undefined,
+                              state: "bound",
+                            }}
+                          />
+                        }
+                        isPinned={identity.data?.isPinned ?? false}
+                        onRename={() => {
+                          setDraft(title);
+                        }}
+                        onTogglePin={() => {
+                          pin.mutate({
+                            id: chatId,
+                            isPinned: !(identity.data?.isPinned === true),
+                          });
+                        }}
+                        onDelete={() => {
+                          openDeletion({
+                            id: branchId,
+                            scope: "conversation",
+                            parentHref: identity.data?.parentHref,
+                            state: "bound",
+                            title,
+                          });
+                        }}
+                      />
+                    </DropdownMenuGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Input
+                  aria-label="Chat title"
+                  autoFocus
+                  className="bg-background h-7 w-[220px] px-2 py-1 text-sm"
+                  maxLength={255}
+                  value={draft}
+                  onChange={(event: {
+                    readonly target: { readonly value: string };
+                  }) => {
+                    setDraft(event.target.value);
+                  }}
+                  onBlur={save}
+                  onKeyDown={(event: {
+                    readonly key: string;
+                    readonly preventDefault: () => void;
+                  }) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      save();
+                    }
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setDraft(undefined);
+                    }
+                  }}
+                />
+              )}
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      }
+    />
+  );
+};
+
+export { EveChatHeader };

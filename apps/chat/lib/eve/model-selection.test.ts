@@ -1,0 +1,147 @@
+import { MockLanguageModelV3 } from "ai/test";
+import { expect, test, vi } from "vitest";
+
+import { loadEveModelDefinition, resolveEveModel } from "./model-selection";
+
+const { discoverModels } = vi.hoisted(() => ({
+  discoverModels: vi.fn().mockResolvedValue([
+    {
+      context_window: 0,
+      id: "plain",
+      owned_by: "openai",
+      pricing: {},
+      tags: [],
+      type: "language",
+    },
+    {
+      context_window: 2000,
+      id: "thinking",
+      owned_by: "anthropic",
+      pricing: {},
+      tags: ["reasoning"],
+      type: "language",
+    },
+    {
+      context_window: 3000,
+      id: "google-thinking",
+      owned_by: "google",
+      pricing: {},
+      tags: ["reasoning"],
+      type: "language",
+    },
+    {
+      context_window: 4000,
+      id: "xai-model",
+      owned_by: "xai",
+      pricing: {},
+      tags: [],
+      type: "language",
+    },
+    { id: "disabled", pricing: {}, tags: [], type: "language" },
+    { id: "image", pricing: {}, tags: [], type: "image" },
+  ]),
+}));
+
+vi.mock("../ai/active-gateway", () => ({
+  getActiveGateway: () => ({
+    createLanguageModel: (id: string) =>
+      new MockLanguageModelV3({
+        doGenerate: vi
+          .fn()
+          .mockRejectedValue(new Error(`provider model: ${id}`)),
+        modelId: id,
+        provider: "test",
+      }),
+    fetchModels: discoverModels,
+  }),
+}));
+vi.mock("../config", () => ({
+  config: {
+    ai: {
+      disabledModels: ["disabled"],
+      providerOrder: [],
+      gateway: "test",
+      workflows: { chat: "plain" },
+    },
+  },
+}));
+
+test("keeps the provider model and reasoning variant distinct", async () => {
+  expect(await loadEveModelDefinition()).toMatchObject({
+    id: "plain",
+    reasoning: false,
+  });
+  expect(await loadEveModelDefinition("thinking")).toMatchObject({
+    reasoning: false,
+  });
+  expect(await loadEveModelDefinition("thinking-reasoning")).toMatchObject({
+    apiModelId: "thinking",
+    reasoning: true,
+  });
+  expect(await resolveEveModel("thinking-reasoning")).toMatchObject({
+    model: { modelId: "thinking-reasoning" },
+    modelContextWindowTokens: 2000,
+    modelOptions: {
+      providerOptions: { anthropic: { thinking: { type: "enabled" } } },
+    },
+  });
+});
+const providerOptionCases: readonly Readonly<{
+  expected: Readonly<Record<string, unknown>>;
+  modelId: string;
+}>[] = [
+  { expected: { openai: {} }, modelId: "plain" },
+  {
+    expected: {
+      anthropic: { thinking: { budgetTokens: 4096, type: "enabled" } },
+    },
+    modelId: "thinking-reasoning",
+  },
+  {
+    expected: { google: { thinkingConfig: { thinkingBudget: 10_000 } } },
+    modelId: "google-thinking-reasoning",
+  },
+  { expected: { xai: {} }, modelId: "xai-model" },
+];
+test.each(providerOptionCases)(
+  "validates native provider options for $modelId",
+  async ({ expected, modelId }) => {
+    const resolved = await resolveEveModel(modelId);
+    expect(resolved.modelOptions.providerOptions).toEqual(expected);
+  }
+);
+
+test("the logical reasoning identity still dispatches to the original provider model", async () => {
+  const resolved = await resolveEveModel("thinking-reasoning");
+  await expect(resolved.model.doGenerate({ prompt: [] })).rejects.toThrow(
+    "provider model: thinking"
+  );
+});
+test.each(["unknown", "disabled", "image", "plain-reasoning"])(
+  "rejects unavailable selection %s",
+  async (id) => {
+    await expect(loadEveModelDefinition(id)).rejects.toThrow("not available");
+  }
+);
+
+test("chooses a discovered chat model when the gateway's preferred ID is missing", async () => {
+  const { loadDefaultEveWebModelId } = await import("./model-selection");
+  expect(await loadDefaultEveWebModelId("missing-default")).toBe("plain");
+});
+
+test("retries discovery after a gateway error and reuses the successful catalog", async () => {
+  vi.resetModules();
+  const { loadEveModelDefinition: load } = await import("./model-selection");
+  discoverModels
+    .mockClear()
+    .mockRejectedValueOnce(new Error("gateway unavailable"));
+  await expect(load("plain")).rejects.toThrow("gateway unavailable");
+  expect(await load("plain")).toMatchObject({ id: "plain" });
+  await load("thinking");
+  expect(discoverModels).toHaveBeenCalledTimes(2);
+});
+
+test("the worker accepts a model with an unknown context window", async () => {
+  const resolved = await resolveEveModel("plain");
+  expect(resolved.modelContextWindowTokens).toBeUndefined();
+});

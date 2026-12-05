@@ -1,0 +1,14 @@
+.vercel
+.devtools
+.eve/
+.output/
+tests/eve-fixture/.eve/
+tests/eve-fixture/.output/
+tests/eve-results/
+
+# Palines source backups are not active source. Keep installation receipts tracked.
+/palines/removed-plugins/
+/palines/replaced-*
+
+# Local connection setup receipts are not part of exported recipes.
+/

@@ -1,0 +1,179 @@
+import React from "react";
+import { expect, test, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
+import { takeSnapshot } from "@uiverify/vitest";
+import { EveInteraction } from "@/components/eve/eve-pending-input";
+import type { Interaction, Answer } from "eve/events";
+
+import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
+import { EveSearchResultsView } from "@/palines/plugins/search/search-results-view";
+import { mount, unmount } from "./primitive-mount";
+import "./sandbox.css";
+
+const question: Interaction = {
+  interactionId: "fixture-question",
+  turnId: "fixture-turn",
+  stepIndex: 0,
+  status: "open",
+  request: {
+    kind: "question",
+    display: "select",
+    prompt: "Which topic should we research?",
+    options: [
+      {
+        id: "accessibility",
+        label: "Accessibility",
+        description: "Keyboard and screen reader support",
+      },
+      { id: "performance", label: "Performance" },
+    ],
+    allowFreeform: true,
+  },
+};
+const approval: Interaction = {
+  interactionId: "fixture-approval",
+  turnId: "fixture-turn",
+  stepIndex: 0,
+  status: "open",
+  request: {
+    kind: "approval",
+    display: "confirmation",
+    prompt: "Delete this document?",
+    options: [
+      { id: "deny", label: "Keep document" },
+      { id: "approve", label: "Delete document", style: "danger" },
+    ],
+  },
+};
+
+for (const viewport of [
+  { width: 960, dir: "ltr" },
+  { width: 390, dir: "rtl" },
+] as const) {
+  test(`upstream questions and feedback at ${viewport.width} ${viewport.dir}`, async () => {
+    await page.viewport(viewport.width, 1000);
+    const respond = vi.fn<(response: Answer) => void>();
+    const send = vi.fn<(text: string) => void>();
+    const fixture = await mount(
+      <main
+        dir={viewport.dir}
+        className="mx-auto flex max-w-2xl flex-col gap-6 p-4"
+      >
+        <EveInteraction
+          interaction={question}
+          disabled={false}
+          respond={respond}
+        />
+        <EveInteraction
+          interaction={approval}
+          disabled={false}
+          respond={respond}
+        />
+        <section aria-label="Read-only approval">
+          <EveInteraction interaction={approval} disabled respond={respond} />
+        </section>
+        <Suggestions>
+          {[
+            "Explain the tradeoffs",
+            "Show an example",
+            "Compare alternatives",
+          ].map((text) => (
+            <Suggestion key={text} suggestion={text} onClick={send} />
+          ))}
+        </Suggestions>
+      </main>
+    );
+    try {
+      await expect
+        .element(page.getByRole("radio", { name: /Accessibility/u }))
+        .toBeVisible();
+      await page.getByRole("button", { name: "Submit answer" }).click();
+      expect(respond).not.toHaveBeenCalled();
+      await page.getByRole("radio", { name: /Accessibility/u }).click();
+      expect(respond).not.toHaveBeenCalled();
+      await page.getByRole("button", { name: "Submit answer" }).click();
+      expect(respond).toHaveBeenLastCalledWith({
+        interactionId: question.interactionId,
+        optionId: "accessibility",
+      });
+      respond.mockClear();
+      const answer = page.getByRole("textbox", { name: "Your answer" });
+      await answer.fill("  Security");
+      await answer.click();
+      await userEvent.keyboard("{End}{Enter}Privacy  ");
+      await expect.element(answer).toHaveValue("  Security\nPrivacy  ");
+      expect(respond).not.toHaveBeenCalled();
+      await page.getByRole("button", { name: "Submit answer" }).click();
+      expect(respond).toHaveBeenLastCalledWith({
+        interactionId: question.interactionId,
+        text: "Security\nPrivacy",
+      });
+      await page
+        .getByRole("button", { name: "Delete document", exact: true })
+        .first()
+        .click();
+      expect(respond).toHaveBeenLastCalledWith({
+        interactionId: approval.interactionId,
+        optionId: "approve",
+      });
+      await expect
+        .element(
+          page
+            .getByRole("button", { name: "Delete document", exact: true })
+            .last()
+        )
+        .toBeDisabled();
+      await page.getByRole("button", { name: "Explain the tradeoffs" }).click();
+      expect(send).toHaveBeenCalledExactlyOnceWith("Explain the tradeoffs");
+      await takeSnapshot(
+        `questions-approval-suggestions-${viewport.width}-${viewport.dir}`
+      );
+    } finally {
+      await unmount(fixture);
+    }
+  });
+
+  test(`search empty and error feedback at ${viewport.width} ${viewport.dir}`, async () => {
+    await page.viewport(viewport.width, 900);
+    const retry = vi.fn<() => void>();
+    const noop = vi.fn<() => void>();
+    const fixture = await mount(
+      <main dir={viewport.dir} className="mx-auto grid max-w-2xl gap-4 p-4">
+        {[false, true].map((error) => (
+          <EveSearchResultsView
+            key={String(error)}
+            disableLoadMore
+            error={error}
+            hasMore={false}
+            isSearch
+            items={[]}
+            loadingMore={false}
+            onClose={noop}
+            onLoadMore={noop}
+            onQueryChange={noop}
+            onRetry={retry}
+            onSelect={noop}
+            pending={false}
+            query="espresso"
+            searching={false}
+          />
+        ))}
+      </main>
+    );
+    try {
+      await expect
+        .element(page.getByText("No chats found. Try different words."))
+        .toBeVisible();
+      await expect
+        .element(page.getByRole("alert"))
+        .toHaveTextContent("Could not search chats.");
+      await page.getByRole("button", { name: "Retry", exact: true }).click();
+      expect(retry).toHaveBeenCalledOnce();
+      await takeSnapshot(
+        `search-empty-error-${viewport.width}-${viewport.dir}`
+      );
+    } finally {
+      await unmount(fixture);
+    }
+  });
+}

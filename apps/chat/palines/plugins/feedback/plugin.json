@@ -1,0 +1,17 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "feedback",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/feedback/chat-server.ts",
+    "palines/plugins/feedback/chat-ui.ts",
+    "palines/plugins/feedback/feedback-actions.tsx",
+    "palines/plugins/feedback/message-vote-actions.tsx",
+    "palines/plugins/feedback/feedback-queries.ts",
+    "palines/plugins/feedback/router.ts",
+    "palines/plugins/feedback/feedback-schema.ts",
+    "palines/plugins/feedback/vote-message.ts"
+  ],
+  "databaseSchemas": ["palines/plugins/feedback/feedback-schema.ts"]
+}

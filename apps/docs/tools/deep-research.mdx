@@ -1,0 +1,55 @@
+---
+title: Deep Research
+description: "Install Deep Research, configure its tools, and download the resulting Markdown report."
+---
+
+## Overview
+
+Deep Research appears under **Agent → Extensions**, with **Source: Palines**. The standalone EVE distribution uses EVE and Zod. A Palines installation adds the progress renderer and publishes a downloadable report for signed-in users when file storage is configured.
+
+```bash
+bunx palines@beta add deep-research
+```
+
+For an EVE-only installation, use the native item from your deployed registry:
+
+```bash
+eve add https://your-registry.example/r/eve/deep-research.json
+```
+
+Replace the example URL with your registry endpoint. The registry build emits `dist/r/eve/deep-research.json` and its catalog. Deploy that output or publish a package containing it before using a remote URL. This distribution includes only native agent files and EVE/Zod dependencies. Use the Palines command above when you also want its progress renderer.
+
+The bundle installs its workflow under `agent/tools/deepResearch.ts` and supporting files under `agent/lib/research/`. It is a source-file integration, not a separately mounted extension package.
+
+## Capabilities and configuration
+
+Research uses EVE's built-in agent copies. Unlike declared subagents, those copies inherit the parent agent's tools, connections, skills, instructions, model, approvals, and shared sandbox. Install search or retrieval capabilities on the parent through EVE's documented registry commands or native connection files. Research needs no Palines provider selector or provider-specific adapter. EVE owns connection discovery, credentials, approvals, and execution.
+
+Configure the model and reasoning in `agent/agent.ts`, connections in `agent/connections/`, and the sandbox through EVE's sandbox configuration. Research uses the same model configuration as the parent; separate research model settings in `chat.config.ts` are no longer used. In a Palines app, native copies also inherit the application's model wrapper and optional billing hooks.
+
+Workflow-specific bounds live in `agent/lib/research/configuration.ts`:
+
+```ts
+export const researchOptions = {
+  allow_clarification: true,
+  max_concurrent_research_units: 2,
+  max_researcher_iterations: 1,
+  search_api_max_queries: 2,
+};
+```
+
+The supervisor may choose up to `max_concurrent_research_units` topics per decision round; topics are processed sequentially. It makes at most `max_researcher_iterations + 1` decisions. The search-query setting is guidance to the researcher, not a runtime limit on a connection. EVE's own agent limits and approval policies still apply.
+
+## Research and files
+
+The calling agent supplies `request`: the full task, relevant conversation context, scope, and any input sandbox paths. Research does not fetch a Palines conversation or assume a web account. If clarification is needed, it returns questions for the calling agent to ask.
+
+The workflow writes a brief, cited source findings, compressed notes, and a final Markdown report under `research/run-<encoded-call-id>/`. Later phases read those files. Native copies share the parent sandbox, so they can use its existing files and installed capabilities.
+
+Each invocation uses its own directory. Whole-file writes can be retried without appending duplicate content. Intermediate files follow EVE's sandbox lifecycle; if they disappear, research fails explicitly instead of silently omitting evidence.
+
+## Delivery and presentation
+
+Every final result includes a report title and sandbox path. In signed-in Palines, the workflow also publishes a Markdown download to the current conversation when file storage is configured. You can download the report after reloading the conversation.
+
+Standalone EVE and other channels can use their native file delivery capabilities. When no delivery capability is available, the report remains in the sandbox. Published downloads remain unchanged when later research or sandbox edits create new files.

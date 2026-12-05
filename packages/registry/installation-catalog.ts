@@ -1,0 +1,396 @@
+import {
+  storageFields,
+  storageOptionIssues,
+  normalizeStorageOptions,
+} from "./storage-fields";
+import {
+  hasPersistentStorage,
+  supportsMedia,
+  supportsNativeProcesses,
+} from "./provider-capabilities";
+import { isCreateIcon } from "./create-icons";
+import type { CreateIcon } from "./create-icons";
+import { z } from "zod";
+import { eveCompositionIssue } from "./eve-catalog";
+import type { RegistryItem } from "shadcn/schema";
+import { gatewayDefinitionSchema } from "./src/gateways/definition";
+import { sandboxDefinitionSchema } from "./sandbox-definition";
+import {
+  pluginDefinitionSchema,
+  storageDefinitionSchema,
+  toolDefinitionSchema,
+} from "./metadata";
+import { installationSelectionSchema } from "./installation";
+import type { InstallationSelection } from "./installation";
+
+type Definition =
+  | ReturnType<typeof pluginDefinitionSchema.parse>
+  | ReturnType<typeof toolDefinitionSchema.parse>
+  | ReturnType<typeof gatewayDefinitionSchema.parse>
+  | ReturnType<typeof sandboxDefinitionSchema.parse>
+  | ReturnType<typeof storageDefinitionSchema.parse>;
+const parseDefinition = (input: unknown, name: string): Definition => {
+  const { kind } = z
+    .object({
+      kind: z.enum(["plugin", "tool", "gateway", "sandbox", "storage"]),
+    })
+    .parse(input);
+  switch (kind) {
+    case "plugin": {
+      return pluginDefinitionSchema.parse(input);
+    }
+    case "tool": {
+      return toolDefinitionSchema.parse(input);
+    }
+    case "gateway": {
+      return gatewayDefinitionSchema.parse(input);
+    }
+    case "sandbox": {
+      return sandboxDefinitionSchema.parse(input);
+    }
+    case "storage": {
+      const definition = storageDefinitionSchema.parse(input);
+      return {
+        ...definition,
+        configFields: [...storageFields(definition, `@palines/${name}`)],
+      };
+    }
+    default: {
+      throw new Error("Unsupported installation metadata.");
+    }
+  }
+};
+export const boardPluginSchema = z.object({
+  description: z.string(),
+  slot: z.enum(["thread-search", "attachment-viewer"]),
+});
+
+export interface InstallationCatalogItem {
+  name: string;
+  address?: string;
+  registryUrl?: string;
+  source?: string;
+  docs?: string;
+  title: string;
+  description: string;
+  dependencies: string[];
+  icon?: CreateIcon;
+  board?: z.infer<typeof boardPluginSchema>;
+  definition?: Definition;
+}
+
+/** Metadata only: no component imports, source files, credentials or installer effects. */
+export const installationCatalogItem = (
+  item: Pick<
+    RegistryItem,
+    "name" | "title" | "description" | "registryDependencies" | "meta"
+  >
+): InstallationCatalogItem => ({
+  ...(isCreateIcon(item.meta?.icon) ? { icon: item.meta.icon } : {}),
+  name: item.name,
+  board: boardPluginSchema.safeParse(item.meta?.board).data,
+  title:
+    item.title ??
+    item.name
+      .split("-")
+      .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(" "),
+  description: item.description ?? "",
+  dependencies: (item.registryDependencies ?? [])
+    .filter((source) => source.startsWith("@palines/"))
+    .map((source) => source.slice("@palines/".length)),
+  definition:
+    item.meta?.palines === undefined
+      ? undefined
+      : parseDefinition(item.meta.palines, item.name),
+});
+
+export const installationCatalog = (
+  items: readonly RegistryItem[]
+): InstallationCatalogItem[] => items.map(installationCatalogItem);
+
+export const catalogItemAddress = (item: InstallationCatalogItem): string =>
+  item.address ?? item.definition?.id ?? item.name;
+
+const catalogItemKey = (item: InstallationCatalogItem): string =>
+  item.address ?? item.name;
+
+export const matchesCatalogItem = (
+  item: InstallationCatalogItem,
+  source: string
+) =>
+  item.address === undefined
+    ? item.definition?.id === source ||
+      item.name === source ||
+      `@palines/${item.name}` === source
+    : item.address === source;
+
+const mediaIssues = (
+  definition: Extract<Definition, { kind: "tool" }>,
+  gateway: Definition | undefined
+): string[] => {
+  const issues: string[] = [];
+  for (const kind of definition.requiresGateway ?? []) {
+    if (gateway?.kind !== "gateway" || !supportsMedia(gateway, kind)) {
+      issues.push(
+        `${definition.id} requires a gateway with ${kind} generation and a default model.`
+      );
+    }
+  }
+  return issues;
+};
+
+const providerIssues = (
+  definitions: readonly Definition[],
+  gateway: Definition | undefined,
+  storage: Definition | undefined,
+  sandbox: Definition | undefined
+): string[] => {
+  const issues: string[] = [];
+  for (const definition of definitions) {
+    if (definition.kind !== "plugin" && definition.kind !== "tool") {
+      continue;
+    }
+    if (definition.requiresStorage && !hasPersistentStorage(storage?.id)) {
+      issues.push(`${definition.id} requires persistent storage.`);
+    }
+    if (definition.kind !== "tool") {
+      continue;
+    }
+    if (
+      definition.requiresNativeProcesses &&
+      sandbox?.kind === "sandbox" &&
+      !supportsNativeProcesses(sandbox.capabilities.runtimes)
+    ) {
+      issues.push(
+        `${definition.id} requires native Python and Node processes. Choose Automatic, Vercel Sandbox or Docker in Agent.`
+      );
+    }
+    issues.push(...mediaIssues(definition, gateway));
+  }
+  return issues;
+};
+
+const toolIssues = (definitions: readonly Definition[]): string[] => {
+  const issues: string[] = [];
+  const occupied = new Map<string, string>();
+  for (const definition of definitions) {
+    if (definition.kind !== "tool") {
+      continue;
+    }
+    for (const key of [definition.slot].filter(
+      (value) => value !== undefined
+    )) {
+      const previous = occupied.get(key);
+      if (previous !== undefined) {
+        issues.push(
+          `Choose only one ${key} provider: ${previous} or ${definition.id}.`
+        );
+      }
+      occupied.set(key, definition.id);
+    }
+    for (const required of definition.requiresTools) {
+      if (
+        !definitions.some(
+          (candidate) =>
+            candidate.kind === "tool" &&
+            (candidate.slot === required ||
+              candidate.tools.some((tool) => tool.toolExport === required))
+        )
+      ) {
+        issues.push(`${definition.id} requires tool ${required}.`);
+      }
+    }
+  }
+  return issues;
+};
+const storageIssues = (
+  selection: Readonly<InstallationSelection>,
+  storage: Definition | undefined
+): string[] => {
+  const issues: string[] = [];
+  if (storage?.kind === "storage") {
+    const fields = storageFields(storage, selection.storage?.source ?? "");
+    issues.push(
+      ...storageOptionIssues(fields, selection.storage?.options ?? {}).map(
+        (issue) => `${storage.id}: ${issue}`
+      )
+    );
+    for (const key of Object.keys(selection.storage?.options ?? {})) {
+      if (!fields.some((field) => field.key === key)) {
+        issues.push(
+          `Unsupported public storage option: ${key}. Use environment variables for credentials.`
+        );
+      }
+    }
+  }
+  return issues;
+};
+
+const nativeCapabilityIssues = (
+  selection: InstallationSelection,
+  catalog: readonly InstallationCatalogItem[],
+  definitions: readonly Definition[]
+): string[] => {
+  const nativeTools = (selection.eve ?? []).flatMap((id) => {
+    if (!id.startsWith("@palines/")) {
+      return [];
+    }
+    const definition = catalog.find(
+      (item) =>
+        item.address === undefined && item.name === id.slice("@palines/".length)
+    )?.definition;
+    return definition?.kind === "tool" ? [definition] : [];
+  });
+  return nativeTools.flatMap((native) => {
+    const conflicts = (item: Definition) =>
+      item.kind === "tool" &&
+      (item.id === native.id ||
+        (native.slot !== undefined && item.slot === native.slot));
+    if (definitions.some(conflicts)) {
+      return [
+        `${native.id} is selected through EVE and through application features. Choose one installation for this capability.`,
+      ];
+    }
+    if (nativeTools.some((item) => item !== native && conflicts(item))) {
+      return [`Select only one native provider for ${native.slot}.`];
+    }
+    return [];
+  });
+};
+
+export const resolveInstallationSelection = (
+  input: Readonly<InstallationSelection>,
+  catalog: readonly InstallationCatalogItem[]
+) => {
+  const requested = installationSelectionSchema.parse(input);
+  const selection = installationSelectionSchema.parse(input);
+  const selected = new Map<string, InstallationCatalogItem>();
+  const reasons: Record<string, string[]> = {};
+  const issues: string[] =
+    requested.gateway === undefined ? ["Choose a model gateway."] : [];
+  const find = (source: string, kind: Definition["kind"]) =>
+    catalog.find(
+      (item) =>
+        item.definition?.kind === kind && matchesCatalogItem(item, source)
+    );
+  const visit = (item: InstallationCatalogItem, reason?: string): void => {
+    const key = catalogItemKey(item);
+    if (reason !== undefined) {
+      reasons[key] = [...new Set([...(reasons[key] ?? []), reason])];
+    }
+    if (selected.has(key)) {
+      return;
+    }
+    selected.set(key, item);
+    for (const name of item.dependencies) {
+      const dependency = catalog.find(
+        (candidate) => catalogItemKey(candidate) === name
+      );
+      if (dependency) {
+        visit(dependency, item.title);
+      } else {
+        issues.push(`${item.title} requires unavailable item ${name}.`);
+      }
+    }
+    if (item.definition?.kind === "plugin") {
+      for (const id of item.definition.requiresPlugins ?? []) {
+        const dependency =
+          catalog.find(
+            (candidate) =>
+              item.dependencies.includes(catalogItemKey(candidate)) &&
+              candidate.definition?.kind === "plugin" &&
+              candidate.definition.id === id
+          ) ??
+          catalog.find(
+            (candidate) =>
+              item.registryUrl !== undefined &&
+              candidate.registryUrl === item.registryUrl &&
+              candidate.definition?.kind === "plugin" &&
+              candidate.definition.id === id
+          ) ??
+          find(id, "plugin");
+        if (dependency) {
+          visit(dependency, item.title);
+        } else {
+          issues.push(`${item.title} requires unavailable plugin ${id}.`);
+        }
+      }
+    }
+  };
+  const choose = (source: string | undefined, kind: Definition["kind"]) => {
+    if (source === undefined) {
+      return null;
+    }
+    const item = find(source, kind);
+    if (item) {
+      visit(item);
+    } else {
+      issues.push(`Unknown ${kind}: ${source}.`);
+    }
+    return item?.definition;
+  };
+  for (const id of requested.plugins) {
+    choose(id, "plugin");
+  }
+  for (const id of requested.tools) {
+    choose(id, "tool");
+  }
+  const gateway = choose(requested.gateway, "gateway") ?? undefined;
+  const storage = choose(requested.storage?.source, "storage") ?? undefined;
+  const sandbox = choose(requested.sandbox, "sandbox") ?? undefined;
+  if (gateway) {
+    selection.gateway = gateway.id;
+  }
+  if (storage?.kind === "storage" && selection.storage) {
+    selection.storage.options = normalizeStorageOptions(
+      storageFields(storage, selection.storage.source),
+      selection.storage.options
+    );
+    selection.storage.source = storage.id;
+  }
+  if (sandbox) {
+    selection.sandbox = sandbox.id;
+  }
+  const definitions = [...selected.values()].flatMap((item) =>
+    item.definition ? [item.definition] : []
+  );
+  const capabilities = [...selected.values()].filter(
+    (item) =>
+      item.definition?.kind === "plugin" || item.definition?.kind === "tool"
+  );
+  const installedIds = new Map<string, InstallationCatalogItem>();
+  for (const item of capabilities) {
+    const id = `${item.definition?.kind}:${item.definition?.id}`;
+    const previous = installedIds.get(id);
+    if (previous !== undefined) {
+      issues.push(
+        `Choose one registry for ${item.title} (${item.definition?.id}).`
+      );
+    }
+    installedIds.set(id, item);
+  }
+  selection.plugins = capabilities
+    .filter((item) => item.definition?.kind === "plugin")
+    .map(catalogItemAddress);
+  selection.tools = capabilities
+    .filter((item) => item.definition?.kind === "tool")
+    .map(catalogItemAddress);
+  issues.push(
+    ...(selection.eve ?? []).flatMap((id) => {
+      const issue = eveCompositionIssue(id);
+      return issue === undefined ? [] : [issue];
+    }),
+    ...nativeCapabilityIssues(selection, catalog, definitions),
+    ...providerIssues(definitions, gateway, storage, sandbox),
+    ...toolIssues(definitions),
+    ...storageIssues(selection, storage)
+  );
+  return {
+    requested,
+    selection,
+    reasons,
+    issues: [...new Set(issues)],
+    items: [...selected.values()],
+  };
+};

@@ -1,0 +1,74 @@
+---
+title: Attachments
+description: "Add uploads to the chat composer, configure durable storage and a persistent sandbox, and set the file types and sizes users can attach."
+---
+
+Attachments adds a file picker, mobile camera capture, and paste/drop handling to the composer. Uploaded files use your configured [file storage provider](/storage).
+
+## Installation
+
+### Add the plugin
+
+Uploads need durable file storage and a sandbox with persistent-file support. If your app already has both, run `bunx palines@beta add attachment-uploads`. To select them during installation, run this inside your app.
+
+```bash
+bunx palines@beta add attachment-uploads --storage-provider vercel-blob --sandbox-provider vercel
+```
+
+Supply the credentials for both providers in `.env.local`. If you are replacing an existing provider, review the [replacement instructions](/core/configuration#replace-providers).
+
+The plugin adds the upload endpoint and composer controls. It adds no database tables and has no `features.attachments` enable flag.
+
+## Usage
+
+Sign in and choose **Attach files** from the composer menu. On mobile, **Take photo** opens the camera. You can also paste or drop supported files into the composer.
+
+<Frame>
+  <video
+    controls
+    playsinline
+    preload="none"
+    width="1280"
+    height="720"
+    aria-label="Uploading file attachments to a conversation"
+    poster="/docs/images/attachments-poster.png"
+    src="/docs/images/attachments.mp4"
+  />
+</Frame>
+
+### Supported file types
+
+| Type   | Extensions              | Processing          |
+| ------ | ----------------------- | ------------------- |
+| Images | `.png`, `.jpg`, `.jpeg` | Model image input   |
+| PDFs   | `.pdf`                  | Document processing |
+
+Choose a model that supports the attached file types. The composer blocks sending an image or PDF when the selected model does not support that input.
+
+## Options
+
+Set limits and accepted types under `attachments` in `chat.config.ts`:
+
+```ts title="chat.config.ts"
+import { defineConfig } from "@/lib/config-schema";
+
+export default defineConfig({
+  attachments: {
+    maxBytes: 1024 * 1024,
+    maxDimension: 2048,
+    acceptedTypes: {
+      "image/png": [".png"],
+      "image/jpeg": [".jpg", ".jpeg"],
+      "application/pdf": [".pdf"],
+    },
+  },
+});
+```
+
+`maxBytes` limits the uploaded size after compression. `maxDimension` limits image width and height when compressing JPEG or PNG files that exceed `maxBytes`. Images already within the byte limit are uploaded unchanged, even if their dimensions are larger.
+
+## Storage and customization
+
+Files are uploaded through the configured provider and represented by provider-independent Palines URLs. Historical attachments and tool-produced files remain available in core when new uploads are omitted.
+
+Edit `palines/plugins/attachment-uploads/` to customize upload behavior. Only one installed plugin can provide the uploads contribution. See the [Plugin API](/reference/plugin-api#client-slots).

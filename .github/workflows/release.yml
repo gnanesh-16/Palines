@@ -1,0 +1,198 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency: ${{ github.workflow }}-${{ github.ref }}
+
+permissions:
+  contents: write
+  id-token: write
+  pull-requests: write
+
+jobs:
+  scaffold-compatibility:
+    uses: ./.github/workflows/cli-scaffold.yml
+    permissions:
+      contents: read
+    with:
+      full: true
+
+  release:
+    name: Release
+    needs: scaffold-compatibility
+    runs-on: ubuntu-22.04
+    env:
+      CLI_VERSION: 1.0.0-beta.10
+      REGISTRY_VERSION: 0.2.0-beta.18
+    permissions:
+      contents: write
+      id-token: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: ${{ runner.os }}-bun-
+
+      - run: bun install --frozen-lockfile
+
+      - name: Update npm for trusted publishing
+        run: |
+          npm install --global npm@latest --prefix ~/.npm-global
+          echo "$HOME/.npm-global/bin" >> "$GITHUB_PATH"
+
+      # Audited prereleases publish as a matched pair using trusted publishing.
+      # Changesets must not publish them on latest. Update these exact versions
+      # when preparing the next pair, and publish the registry before the CLI.
+      - name: Publish matched registry and CLI
+        id: matched-pair
+        env:
+          NPM_CONFIG_PROVENANCE: true
+        run: |
+          set -euo pipefail
+          export PATH="$HOME/.npm-global/bin:$PATH"
+          echo "npm $(npm --version) ($(command -v npm))"
+          if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+            echo "::error::GitHub OIDC token endpoint is missing; trusted publishing cannot sign in."
+            exit 1
+          fi
+
+          publish_exact() {
+            local workspace_dir="$1"
+            local expected="$2"
+            local name version tag lookup
+            name="$(node -p "require('./${workspace_dir}/package.json').name")"
+            version="$(node -p "require('./${workspace_dir}/package.json').version")"
+            tag="$(node -p "require('./${workspace_dir}/package.json').publishConfig?.tag ?? 'latest'")"
+            if [ "${version}" != "${expected}" ]; then
+              echo "Skipping ${name}; version is ${version}, not ${expected}"
+              return 0
+            fi
+            if lookup="$(npm view "${name}@${version}" version --json 2>&1)"; then
+              echo "${name}@${version} already on npm"
+            elif printf '%s' "$lookup" | grep -q 'E404'; then
+              echo "Publishing ${name}@${version} on tag ${tag}"
+              (cd "${workspace_dir}" && npm publish --access public --tag "${tag}")
+            else
+              echo "::error::Could not query npm for ${name}@${version}; refusing to treat a registry/authentication failure as a missing version."
+              printf '%s\n' "$lookup"
+              return 1
+            fi
+          }
+
+          publish_exact packages/registry "$REGISTRY_VERSION"
+          bun run --cwd packages/cli build
+          publish_exact packages/cli "$CLI_VERSION"
+
+      - name: Verify published installation
+        id: published-install
+        if: steps.matched-pair.outcome == 'success'
+        env:
+          PALINES_KEEP_PUBLISHED_FIXTURE: 1
+        run: bun run --cwd packages/cli test:published "$CLI_VERSION" "$REGISTRY_VERSION"
+
+      - name: Promote verified CLI beta to latest
+        if: github.ref == 'refs/heads/main' && steps.published-install.outcome == 'success'
+        run: bun scripts/release-guard.ts --promote-cli-beta "$CLI_VERSION"
+
+      - name: Create Release Pull Request or Publish
+        id: changesets
+        if: always() && github.ref == 'refs/heads/main'
+        uses: changesets/action@v1
+        with:
+          publish: ${{ steps.matched-pair.outcome == 'success' && steps.published-install.outcome == 'success' && 'bun run release' || '' }}
+          title: "chore: version releases"
+          commit: "chore: version releases"
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          NPM_CONFIG_PROVENANCE: true
+
+      # Configure palines on npm to trust this repository and release.yml.
+      # Trusted publishing cannot create a package's first version. Use the
+      # classic token for unpublished packages so a partial publish cannot leave
+      # @palines/thread (or similar first releases) off npm. Do not publish
+      # the old version while Changesets is still preparing a version PR.
+      - name: Publish first-time packages
+        if: always() && github.ref == 'refs/heads/main' && steps.published-install.outcome == 'success' && steps.changesets.outputs.hasChangesets == 'false' && (steps.changesets.outcome == 'success' || steps.changesets.outcome == 'failure')
+        env:
+          GITHUB_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: false
+        run: |
+          set -euo pipefail
+          printf '//registry.npmjs.org/:_authToken=%s\n' "$NODE_AUTH_TOKEN" > "$HOME/.npmrc"
+
+          publish_if_missing() {
+            local workspace_dir="$1"
+            local name version tag
+            name="$(node -p "require('./${workspace_dir}/package.json').name")"
+            version="$(node -p "require('./${workspace_dir}/package.json').version")"
+            tag="${name}@${version}"
+            if [[ "${version%%+*}" == *-* ]]; then
+              echo "::error::Publish audited prereleases explicitly with their prerelease tag; the stable fallback cannot publish ${tag}."
+              return 1
+            fi
+
+            local lookup
+            if lookup="$(npm view "${name}@${version}" version --json)"; then
+              echo "${tag} already on npm"
+            else
+              # Only a genuine missing version should trigger publication.
+              if ! printf '%s' "$lookup" | node -e '
+                let input = "";
+                process.stdin.on("data", chunk => input += chunk);
+                process.stdin.on("end", () => {
+                  try { process.exit(JSON.parse(input).error?.code === "E404" ? 0 : 1); }
+                  catch { process.exit(1); }
+                });
+              '; then
+                echo "::error::Could not query npm for ${tag}; refusing to treat a registry/authentication failure as a missing version."
+                return 1
+              fi
+
+              echo "Publishing ${tag} (first publish cannot use OIDC)"
+              bun --filter "${name}" build
+              if ! npm publish --workspace "${name}" --access public --no-provenance; then
+                echo "::error::Could not publish ${tag}. Create it once locally with 2FA (npm publish --access public --no-provenance in ${workspace_dir}), then add GitHub Actions as a trusted publisher on npmjs.com."
+                return 1
+              fi
+
+              if [ "$(npm view "${tag}" version)" != "$version" ]; then
+                echo "::error::Published version ${tag} could not be verified on npm."
+                return 1
+              fi
+            fi
+
+            if git rev-parse "${tag}" >/dev/null 2>&1; then
+              echo "tag ${tag} already exists"
+            else
+              git tag "${tag}"
+            fi
+            git push origin "${tag}"
+
+            if gh release view "${tag}" >/dev/null 2>&1; then
+              echo "GitHub release ${tag} already exists"
+            else
+              gh release create "${tag}" --title "${tag}" --notes-file "${workspace_dir}/CHANGELOG.md"
+            fi
+          }
+
+          publish_if_missing packages/thread

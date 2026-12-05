@@ -1,0 +1,22 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "desktop",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/desktop/desktop-auth-client.ts",
+    "palines/plugins/desktop/auth-form.tsx",
+    "palines/plugins/desktop/auth-handler.tsx",
+    "palines/plugins/desktop/auth-server.ts",
+    "palines/plugins/desktop/auth-ui.tsx",
+    "palines/plugins/desktop/bridge.ts",
+    "palines/plugins/desktop/layout-ui.ts",
+    "palines/plugins/desktop/navigation.ts",
+    "palines/plugins/desktop/protocol.ts",
+    "palines/plugins/desktop/device-login-page.tsx",
+    "palines/plugins/desktop/device-login-route.tsx",
+    "palines/plugins/desktop/electron-auth.ts",
+    "palines/plugins/desktop/sign-out.ts",
+    "app/(auth)/device-login/page.tsx"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "extends": "../../apps/chat/tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun", "node", "next"],
+    "allowImportingTsExtensions": true,
+    "paths": {
+      "@/*": ["../../apps/chat/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "../../apps/chat/types/**/*.d.ts"],
+  "exclude": ["node_modules", "templates", "dist"]
+}

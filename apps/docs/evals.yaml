@@ -1,0 +1,32 @@
+# Docs eval suite (blume eval — Blume 1.2+).
+# Run: bun --filter @palines/docs run docs:eval
+questions:
+  - id: node-version
+    question: What Node.js version does Palines require?
+    expected:
+      - Node.js 24 or newer
+    routes:
+      - /quickstart
+  - id: create-app
+    question: How do I create a new Palines app with the CLI?
+    expected:
+      - use the palines create command
+      - run npx palines@beta create
+    routes:
+      - /quickstart
+      - /cli/create
+  - id: deploy-vercel
+    question: How do I deploy Palines to Vercel?
+    expected:
+      - connect the repository to Vercel
+      - set the required environment variables
+    routes:
+      - /deployment/vercel
+  - id: tool-calling
+    question: How does tool calling work in Palines?
+    expected:
+      - EVE executes tools during a conversation
+      - tool availability depends on the installed capabilities and session
+    routes:
+      - /core/tool-calls
+      - /tools/overview

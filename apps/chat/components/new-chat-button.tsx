@@ -1,0 +1,41 @@
+"use client";
+
+import { SidebarLink } from "@/components/navigation-links";
+import { useSyncExternalStore } from "react";
+
+import { useSidebar } from "@/components/ui/sidebar";
+
+import { Plus } from "@/components/app-icons";
+import type { JSX as ReactJSX } from "react";
+
+import { getNewChatShortcutText } from "@/components/keyboard-shortcuts";
+
+export const NewChatButton = (): ReactJSX.Element => {
+  const { setOpenMobile } = useSidebar();
+  const shortcutText = useSyncExternalStore(
+    () => (): void => {
+      // This capability has no subscription to clean up.
+    },
+    getNewChatShortcutText,
+    () => "Ctrl+Shift+O"
+  );
+
+  return (
+    <SidebarLink
+      className="mt-4"
+      tooltip="New Chat"
+      linkClassName="flex w-full items-center gap-2"
+      href="/"
+      onNavigate={() => {
+        setOpenMobile(false);
+        globalThis.dispatchEvent(new Event("palines:new-chat"));
+      }}
+    >
+      <Plus aria-hidden size={16} />
+      <span>New Chat</span>
+      <span className="text-muted-foreground ml-auto text-xs">
+        {shortcutText}
+      </span>
+    </SidebarLink>
+  );
+};

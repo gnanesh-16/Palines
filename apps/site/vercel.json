@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "codex/beta-launch-*": false } },
+  "installCommand": "bun install",
+  "buildCommand": "cd ../.. && bunx turbo run build --filter=@palines/site",
+  "rewrites": [
+    {
+      "source": "/docs",
+      "destination": "https://palines-docs.vercel.app/docs"
+    },
+    {
+      "source": "/docs/:match*",
+      "destination": "https://palines-docs.vercel.app/docs/:match*"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+---
+title: "Syntax Highlighting"
+description: "See how fenced code blocks in assistant replies reach the Streamdown renderer, which plugins format them, and where to customize their appearance."
+---
+
+Palines renders Markdown in assistant messages with Streamdown. To request a particular format, edit the [agent instructions](/customization/prompts). To change how a response appears, start in `components/ai-elements/response.tsx`.
+
+## Code blocks
+
+A language tag on a fenced block tells the renderer which syntax to highlight. For example, an assistant can return this Markdown.
+
+````markdown
+```typescript
+function greet(name: string) {
+  return `Hello, ${name}!`;
+}
+```
+````
+
+## Renderer and themes
+
+The `Response` component includes streaming Markdown and syntax-highlighted code. Install `@palines/streamdown-math` to typeset LaTeX equations or `@palines/streamdown-mermaid` to render Mermaid diagrams. Each plugin works independently. The reference app includes both.
+
+For changes to code styling, see the [Streamdown documentation](https://streamdown.ai). For colors shared with the rest of the app, see [Theming](/customization/theming).

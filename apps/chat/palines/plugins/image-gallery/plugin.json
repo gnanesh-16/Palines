@@ -1,0 +1,24 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "image-gallery",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/image-gallery/chat-ui.ts",
+    "palines/plugins/image-gallery/chat-server.ts",
+    "palines/plugins/image-gallery/favorites.ts",
+    "palines/plugins/image-gallery/gallery.tsx",
+    "palines/plugins/image-gallery/gallery-link.tsx",
+    "palines/plugins/image-gallery/gallery-viewer.tsx",
+    "palines/plugins/image-gallery/gallery.css",
+    "palines/plugins/image-gallery/hook.ts",
+    "palines/plugins/image-gallery/page.tsx",
+    "palines/plugins/image-gallery/queries.ts",
+    "palines/plugins/image-gallery/image-gallery-schema.ts",
+    "palines/plugins/image-gallery/gallery-types.ts",
+    "agent/hooks/image-gallery.ts",
+    "app/(chat)/gallery/page.tsx"
+  ],
+  "databaseSchemas": ["palines/plugins/image-gallery/image-gallery-schema.ts"],
+  "requiresPlugins": ["image-viewer"]
+}

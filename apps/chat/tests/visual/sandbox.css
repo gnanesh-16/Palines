@@ -1,0 +1,7 @@
+@import "../../app/globals.css";
+@source "../../components";
+@source "../../palines/plugins";
+@source "../../palines/tools";
+@source "./";
+
+@source "../../lib/highlighter.tsx";

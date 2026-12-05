@@ -1,0 +1,68 @@
+---
+title: Config Reference
+description: "Look up the inputs accepted by chat.config.ts, including model defaults, authentication, branding, and settings contributed by installed tools."
+---
+
+`lib/config-schema.ts` composes the core configuration contract with schemas contributed by installed tools. `ConfigInput` accepts overrides, while `Config` describes the parsed result with defaults. Import those types from your installed source instead of copying a parallel schema:
+
+```typescript title="config-types.ts"
+import type { Config, ConfigInput } from "@/lib/config-schema";
+
+export type AppConfiguration = Config;
+export type AppConfigurationInput = ConfigInput;
+export type AiConfiguration = Config["ai"];
+```
+
+Use `config` from `@/lib/config` for runtime access. See [Configuration](/core/configuration) for a complete input example.
+
+## Installation contract
+
+| Source | Ownership |
+| --- | --- |
+| `palines/providers/gateway.ts` | Installed gateway implementation |
+| `palines/providers/gateway-defaults.ts` | Gateway discriminator, defaults, capabilities and environment requirements |
+| `palines/providers/storage.ts`, `palines/providers/storage-options.ts` | Installed Files SDK adapter, non-secret options and credential requirements |
+| `palines/tools/*/palines.json` | Installed tool requirements, registration names, exclusive provider slots |
+| `palines/tools/*/configuration-schema.ts` | Tool-owned validation and defaults |
+| `palines/generated/installed-config.ts` | Generated composition of installed tool schemas |
+| `palines/generated/tool-definitions.ts` | Browser-safe tool schemas and display metadata |
+| `palines/generated/providers.ts` | Installed provider-tool registrations, such as image and video generation |
+| `integrations/tools/execution.ts`, `integrations/tools/ui.ts` | User-authored tool and renderer registrations |
+| `palines/plugins/*/plugin.json`, generated plugin registrations | Installed application plugin contributions, such as uploads and MCP |
+
+Tools can declare `requiresTools`, `requiresGateway` (`image` or `video`) and `requiresStorage`. Plugins can declare `requiresPlugins` and `requiresStorage`. Provider slots are exclusive. The planner validates the complete resulting installation, including existing tools during replacement. Declared external capabilities still need adapter and lifecycle tests.
+
+## AI policy
+
+| Input | Meaning |
+| --- | --- |
+| `ai.gateway` | Literal discriminator of the installed gateway, not a provider switch |
+| `ai.curatedDefaults`, `disabledModels` | Recommended models and excluded models |
+| `ai.providerOrder` | Provider ordering in the model selector |
+| `ai.workflows.chat`, `ai.workflows.title` | Default chat model and optional AI Titles model |
+| `ai.workflows.pdf`, `ai.workflows.chatImageCompatible` | Available to custom workflows. Built-in chat checks attachment support on the selected model. |
+| `ai.tools.followupSuggestions.enabled`, `.default` | Follow-up generation policy and model |
+| `ai.tools.image.default`, `video.default` | Optional media model defaults for a capable gateway |
+
+Tool-specific entries in this table exist only when their owning tool is installed. `followupSuggestions` remains core. Unknown or uninstalled tool options are rejected instead of silently ignored. Gateway roles (`smart`, `balanced`, `fast`, `image`, `video`) supply defaults. You still override a tool through `ai.tools` in `chat.config.ts`.
+
+Search, retrieval, execution, media and research availability come from installed source. They have no `enabled` input. Built-in gateway choices are Vercel, OpenRouter, OpenAI, OpenAI Compatible and LiteLLM. External gateway registry items supply their own discriminator and defaults. Model IDs and upstream availability must be checked with the selected provider.
+
+## Application policy
+
+| Input | Meaning |
+| --- | --- |
+| `features.parallelResponses` | Show multi-response selection when [Parallel Responses](/plugins/parallel-responses) is installed. Defaults to `true`. |
+| `authentication.github`, `.google`, `.vercel` | OAuth provider toggles with matching credentials |
+| `attachments.maxBytes`, `.maxDimension`, `.acceptedTypes` | Core limits for uploads, message validation and attachment restoration |
+| `appName`, `appTitle`, `appPrefix`, `appDescription`, `appUrl` | Product identity and URLs |
+
+## Environment validation
+
+`bun run check-env` checks base application credentials, the installed gateway/storage/tool/feature requirements and enabled OAuth providers. It also runs before development and production builds. Configure search credentials through the selected EVE connection.
+
+For example, a minimal app omits MCP, uploads and tools and needs no credentials for those absent capabilities. Adding MCP requires `MCP_ENCRYPTION_KEY` even before a connector is configured. See [Configuration](/core/configuration) for installation and replacement commands.
+
+Guest model and rate limits belong to [Guest Chat](/plugins/guest-chat) in `palines/plugins/guest-chat/guest-policy.ts`. Core has no anonymous model or quota settings. Guest access limits do not replace a verified retention schedule.
+
+Deep Research inherits the native EVE agent model configuration. Its workflow bounds live in `agent/lib/research/configuration.ts`, outside `chat.config.ts`.

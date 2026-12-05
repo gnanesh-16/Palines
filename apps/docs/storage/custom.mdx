@@ -1,0 +1,60 @@
+---
+title: Custom Storage
+description: "Build a Palines storage adapter, declare its registry contract and non-secret options, and verify the installed provider with real file operations."
+---
+
+Your item installs one entry point at `~/palines/providers/storage.ts`. Export a synchronous `createStorageAdapter(options)` function returning a Files SDK `Adapter`. You can wrap an existing Files SDK provider or implement its adapter interface. Your provider ID does not need to exist in the built-in catalog.
+
+## Author source
+
+For an S3-based integration with your own configuration shape:
+
+```typescript
+import { s3 } from "files-sdk/s3";
+
+export function createStorageAdapter(options: {
+  bucket: string;
+  region: string;
+}) {
+  return s3(options);
+}
+```
+
+The receiving app generates `storage-options.ts` with `storageOptions satisfies Parameters<typeof createStorageAdapter>[0]`. Its shared file layer passes those options to your factory and wraps the returned adapter in `Files`. Type-check the installed app to verify both contracts.
+
+Read custom credentials inside your adapter from its documented environment variables. Creating the factory should not upload files or perform other remote operations. The installer reads metadata, without executing your source.
+
+## Declare the registry item
+
+Use standard shadcn files and dependencies, plus this `meta.palines` shape:
+
+```json
+{
+  "contractVersion": 1,
+  "kind": "storage",
+  "id": "acme-storage",
+  "configKeys": ["bucket", "region"],
+  "envRequirements": [],
+  "optionalEnv": []
+}
+```
+
+`configKeys` supplies configuration hints for the CLI prompt. TypeScript checks the actual option shape. Each environment requirement must be satisfied. Its `options` are alternatives, with every variable in one alternative required. This example supplies the bucket and region as options and lets the AWS SDK resolve credentials through its standard chain, such as an IAM role or a local profile. The registry item therefore requires no named environment variable.
+
+For this S3 wrapper, declare `files-sdk`, `@aws-sdk/client-s3`, `@aws-sdk/s3-presigned-post`, and `@aws-sdk/s3-request-presigner` under `dependencies`. List the source file with `type: "registry:file"` and `target: "~/palines/providers/storage.ts"`. Extra implementation files and shared registry dependencies are supported through standard shadcn fields. The CLI owns `palines/providers/storage-options.ts`, so your item should not install that file.
+
+## Install and verify
+
+Publish the generated JSON through your registry, then run:
+
+```bash
+npx palines@beta create my-app --yes \
+  --storage-provider https://example.com/r/acme-storage.json \
+  --storage-config '{"bucket":"uploads","region":"us-east-1"}'
+```
+
+Namespace addresses such as `@acme/storage` also work when configured in `components.json` at the resolution location. A complete URL works before the new app has a namespace configuration.
+
+Run the receiving app's type checks and `check-env`, then verify upload, download, and deletion with your adapter. Metadata validation alone cannot prove that credentials, network access, or storage operations work.
+
+For an existing app, use `palines add --storage-provider <item> --replace` with the same `--storage-config` options. If the app already stores files, follow [Changing providers](/storage#changing-providers) before deploying the replacement.

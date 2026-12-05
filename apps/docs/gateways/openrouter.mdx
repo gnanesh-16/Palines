@@ -1,0 +1,62 @@
+---
+title: "OpenRouter Gateway"
+description: "Configure OpenRouter for a Palines installation, discover the models available through the adapter, and set defaults using provider-qualified IDs."
+---
+
+The OpenRouter gateway connects Palines to [OpenRouter](https://openrouter.ai), a unified API that routes to hundreds of models from OpenAI, Anthropic, Google, Meta, Mistral, and many others.
+
+Use it when you want to run chat through your OpenRouter account.
+
+## Setup
+
+1. Create an account at [OpenRouter](https://openrouter.ai)
+2. Go to [API Keys](https://openrouter.ai/keys) and create a key
+3. Add to `.env.local`:
+
+```bash
+OPENROUTER_API_KEY=sk-or-v1-...
+```
+
+4. Install the gateway source (add `--replace` when another gateway is installed):
+
+```bash
+bunx palines@beta add --gateway openrouter
+```
+
+The CLI sets the gateway in `chat.config.ts`. Review any existing workflow model IDs against the new provider’s catalog. See [model configuration](/customization/models).
+
+## Authentication
+
+| Variable             | Description                       |
+| -------------------- | --------------------------------- |
+| `OPENROUTER_API_KEY` | Required. Your OpenRouter API key |
+
+## Available Models
+
+Hundreds of models from OpenAI, Anthropic, Google, Meta, Mistral, and many others. The full list is fetched at runtime and cached for 1 hour. The OpenRouter response format is automatically normalized to match the internal model schema.
+
+## Model IDs
+
+Use the `provider/model` ID from the OpenRouter catalog. Examples include the following models.
+
+- `openai/gpt-4o`
+- `anthropic/claude-sonnet-4`
+- `google/gemini-2.5-flash`
+- `meta-llama/llama-4-maverick`
+
+Your existing model configuration in `chat.config.ts` works across gateways as long as the model IDs match. Check [OpenRouter Models](https://openrouter.ai/models) for the full list of available IDs.
+
+## Image Generation
+
+The current Palines OpenRouter adapter declares no image-generation capability. The installer rejects the built-in `generate-image` tool with this gateway. Upstream model availability alone does not establish an installed adapter capability.
+
+## Pricing
+
+OpenRouter charges per-token based on the underlying model's pricing. Check [OpenRouter Pricing](https://openrouter.ai/models) for current rates.
+
+You can set a spending limit for each API key. See [OpenRouter’s key management guide](https://openrouter.ai/docs/guides/overview/auth/management-api-keys).
+
+## Related
+
+- [Gateways Overview](/gateways/overview) for the full gateway comparison
+- [Vercel Gateway](/gateways/vercel) for the default gateway

@@ -1,0 +1,10 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "video-viewer",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/video-viewer/chat-ui.ts",
+    "palines/plugins/video-viewer/viewer-action.tsx"
+  ]
+}

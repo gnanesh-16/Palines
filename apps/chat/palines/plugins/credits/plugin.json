@@ -1,0 +1,16 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "credits",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/credits/balance.tsx",
+    "palines/plugins/credits/billing.ts",
+    "palines/plugins/credits/chat-ui.ts",
+    "palines/plugins/credits/credits-queries.ts",
+    "palines/plugins/credits/credits-schema.ts",
+    "palines/plugins/credits/router.ts",
+    "palines/plugins/credits/use-credits.ts"
+  ],
+  "databaseSchemas": ["palines/plugins/credits/credits-schema.ts"]
+}

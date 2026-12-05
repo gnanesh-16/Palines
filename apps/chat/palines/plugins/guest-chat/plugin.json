@@ -1,0 +1,29 @@
+{
+  "contractVersion": 3,
+  "uiBase": "base",
+  "id": "guest-chat",
+  "kind": "plugin",
+  "files": [
+    "palines/plugins/guest-chat/cleanup.ts",
+    "palines/plugins/guest-chat/guest-auth.ts",
+    "palines/plugins/guest-chat/guest-body.ts",
+    "palines/plugins/guest-chat/guest-cleanup-auth.ts",
+    "palines/plugins/guest-chat/guest-cleanup.ts",
+    "palines/plugins/guest-chat/guest-credential.ts",
+    "palines/plugins/guest-chat/guest-ip.ts",
+    "palines/plugins/guest-chat/guest-model.ts",
+    "palines/plugins/guest-chat/guest-policy.ts",
+    "palines/plugins/guest-chat/guest-retention.ts",
+    "palines/plugins/guest-chat/guest-queries.ts",
+    "palines/plugins/guest-chat/guest-scheduler.ts",
+    "palines/plugins/guest-chat/guest-schema.ts",
+    "palines/plugins/guest-chat/instrumentation.ts",
+    "palines/plugins/guest-chat/routes/create-session.ts",
+    "palines/plugins/guest-chat/session-profile.ts",
+    "palines/plugins/guest-chat/signed-out.tsx",
+    "agent/instrumentation/guest-retention.ts",
+    "app/api/eve-guest/route.ts"
+  ],
+  "databaseSchemas": ["palines/plugins/guest-chat/guest-schema.ts"],
+  "sessionAuthenticator": "palines-disposable-guest"
+}

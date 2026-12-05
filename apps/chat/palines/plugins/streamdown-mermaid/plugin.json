@@ -1,0 +1,6 @@
+{
+  "contractVersion": 3,
+  "id": "streamdown-mermaid",
+  "kind": "plugin",
+  "files": ["palines/plugins/streamdown-mermaid/chat-ui.ts"]
+}

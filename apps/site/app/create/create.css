@@ -1,0 +1,221 @@
+/* Native shadcn shell utilities, with Palines brand tokens scoped to the configurator.
+ * The preview iframe keeps its independently selected shadcn theme. */
+@import "tailwindcss";
+@import "shadcn/tailwind.css";
+@reference "../globals.css";
+@source "../../vendor/shadcn-create";
+@custom-variant fixed (&:is(.layout-fixed *));
+@theme inline {
+  --breakpoint-3xl: 1600px;
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-surface: var(--surface);
+  --color-surface-foreground: var(--surface-foreground);
+}
+@media (32rem <= width < 48rem) and (orientation: landscape) {
+  .palines-create-shell [data-slot="designer"] {
+    flex-direction: row-reverse;
+  }
+
+  .palines-create-shell [data-slot="designer"] > aside {
+    width: 40%;
+  }
+
+  .palines-create-shell
+    [data-slot="designer"]
+    > aside
+    > [data-slot="tabs-content"] {
+    flex: 1;
+    height: auto;
+  }
+}
+
+@font-face {
+  font-family: PalinesPlex;
+  src: url("/home/fonts/plex.ttf");
+  font-weight: 400;
+  font-display: swap;
+}
+html:has(.palines-create-shell) {
+  --font-geist-mono: PalinesPlex, monospace;
+  --radius: 0.625rem;
+  --background: color-mix(in srgb, var(--palines-foreground) 16%, white);
+  --foreground: var(--palines-background);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--palines-background);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--palines-background);
+  --primary: var(--palines-background);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: color-mix(in srgb, var(--palines-foreground) 40%, white);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: color-mix(in srgb, var(--palines-foreground) 40%, white);
+  --muted-foreground: color-mix(in srgb, var(--palines-background) 65%, white);
+  --accent: color-mix(in srgb, var(--palines-foreground) 40%, white);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.97 0.01 17);
+  --border: color-mix(in srgb, var(--palines-border) 15%, white);
+  --input: color-mix(in srgb, var(--palines-border) 15%, white);
+  --ring: oklch(0.708 0 0);
+  --chart-1: var(--color-blue-300);
+  --chart-2: var(--color-blue-500);
+  --chart-3: var(--color-blue-600);
+  --chart-4: var(--color-blue-700);
+  --chart-5: var(--color-blue-800);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: var(--palines-background);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: color-mix(in srgb, var(--palines-foreground) 40%, white);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: color-mix(in srgb, var(--palines-border) 15%, white);
+  --sidebar-ring: oklch(0.708 0 0);
+  --surface: oklch(0.98 0 0);
+  --surface-foreground: var(--foreground);
+  --code: var(--surface);
+  --code-foreground: var(--surface-foreground);
+  --code-highlight: oklch(0.96 0 0);
+  --code-number: oklch(0.56 0 0);
+  --selection: var(--palines-background);
+  --selection-foreground: oklch(1 0 0);
+}
+
+html.dark:has(.palines-create-shell) {
+  --background: var(--palines-background);
+  --foreground: var(--palines-foreground);
+  --card: var(--palines-surface);
+  --card-foreground: var(--palines-foreground);
+  --popover: var(--palines-surface);
+  --popover-foreground: var(--palines-foreground);
+  --primary: var(--palines-foreground);
+  --primary-foreground: var(--palines-surface);
+  --secondary: color-mix(
+    in srgb,
+    var(--palines-border) 35%,
+    var(--palines-surface)
+  );
+  --secondary-foreground: var(--palines-foreground);
+  --muted: color-mix(
+    in srgb,
+    var(--palines-border) 35%,
+    var(--palines-surface)
+  );
+  --muted-foreground: var(--palines-muted);
+  --accent: color-mix(
+    in srgb,
+    var(--palines-border) 65%,
+    var(--palines-surface)
+  );
+  --accent-foreground: var(--palines-foreground);
+  --destructive: oklch(0.704 0.191 22.216);
+  --destructive-foreground: oklch(0.58 0.22 27);
+  --border: color-mix(
+    in srgb,
+    var(--palines-border) 65%,
+    var(--palines-background)
+  );
+  --input: var(--palines-border);
+  --ring: var(--palines-muted);
+  --chart-1: var(--color-blue-300);
+  --chart-2: var(--color-blue-500);
+  --chart-3: var(--color-blue-600);
+  --chart-4: var(--color-blue-700);
+  --chart-5: var(--color-blue-800);
+  --sidebar: var(--palines-surface);
+  --sidebar-foreground: var(--palines-foreground);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: var(--palines-foreground);
+  --sidebar-accent: color-mix(
+    in srgb,
+    var(--palines-border) 35%,
+    var(--palines-surface)
+  );
+  --sidebar-accent-foreground: var(--palines-foreground);
+  --sidebar-border: color-mix(
+    in srgb,
+    var(--palines-border) 65%,
+    var(--palines-background)
+  );
+  --sidebar-ring: oklch(0.439 0 0);
+  --surface: var(--palines-surface);
+  --surface-foreground: var(--palines-muted);
+  --code: var(--surface);
+  --code-foreground: var(--surface-foreground);
+  --code-highlight: oklch(0.27 0 0);
+  --code-number: oklch(0.72 0 0);
+  --selection: var(--palines-foreground);
+  --selection-foreground: var(--palines-surface);
+}
+
+[data-registry-accent] {
+  --registry-accent: var(--registry-ink-light);
+}
+
+.dark [data-registry-accent] {
+  --registry-accent: var(--registry-ink-dark);
+}
+
+[data-registry-accent="teal"] {
+  --registry-ink-light: var(--color-teal-700);
+  --registry-ink-dark: var(--color-teal-300);
+}
+
+[data-registry-accent="amber"] {
+  --registry-ink-light: var(--color-amber-800);
+  --registry-ink-dark: var(--color-amber-300);
+}
+
+[data-registry-accent="violet"] {
+  --registry-ink-light: var(--color-violet-700);
+  --registry-ink-dark: var(--color-violet-300);
+}
+
+[data-registry-accent="indigo"] {
+  --registry-ink-light: var(--color-indigo-700);
+  --registry-ink-dark: var(--color-indigo-300);
+}
+
+[data-registry-accent="rose"] {
+  --registry-ink-light: var(--color-rose-700);
+  --registry-ink-dark: var(--color-rose-300);
+}
+
+.registry-source-card {
+  border-color: color-mix(in oklab, var(--registry-accent) 26%, var(--border));
+  background-color: color-mix(in oklab, var(--registry-accent) 7%, var(--card));
+}
+
+.registry-source-name,
+.registry-source-badge[data-registry-accent] {
+  color: var(--registry-accent);
+}
+
+.registry-source-badge[data-registry-accent] {
+  background-color: color-mix(
+    in oklab,
+    var(--registry-accent) 14%,
+    var(--card)
+  );
+}
+
+@utility section-soft {
+  @apply from-background to-surface/40 dark:bg-background 3xl:fixed:bg-none bg-linear-to-b;
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+body:has(.palines-create-shell) {
+  overscroll-behavior: none;
+}
+@layer base {
+  body:has(.palines-create-shell) * {
+    border-color: var(--border);
+  }
+}

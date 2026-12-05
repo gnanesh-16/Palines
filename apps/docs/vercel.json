@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "codex/beta-launch-*": false } },
+  "installCommand": "rm -rf node_modules && cd ../.. && bun install --frozen-lockfile",
+  "buildCommand": "cd ../.. && PALINES_DOCS_HISTORY=$(git log --format=%cI --name-only -- 'apps/docs/*.mdx' | git hash-object --stdin) bunx turbo run build --filter=@palines/docs",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/docs",
+      "destination": "/"
+    },
+    {
+      "source": "/docs/:match*",
+      "destination": "/:match*"
+    }
+  ],
+  "ignoreCommand": "test -n \"$VERCEL_GIT_PREVIOUS_SHA\" && bunx turbo@2.10.12 --skip-infer --cwd ../.. query affected --base=\"$VERCEL_GIT_PREVIOUS_SHA\" --head=HEAD --tasks build --packages @palines/docs --exit-code || exit 1"
+}

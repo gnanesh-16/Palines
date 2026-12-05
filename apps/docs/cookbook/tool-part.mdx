@@ -1,0 +1,47 @@
+---
+title: Custom Tool Part
+description: "Connect a native EVE tool result to a chat component, share input and output schemas with the renderer, and register it in the client UI."
+---
+
+A registry tool can include a client renderer for its loading and result states. Put the implementation in `palines/tools/<id>/tool.ts`, shared schemas in `schemas.ts`, and the renderer in `renderer.tsx`.
+
+Define the server tool with EVE's `defineTool()`. Export a renderer with `defineToolRenderer` and reference its export in `palines.json`. The CLI generates the server and renderer registrations when you install or sync the item.
+
+```ts title="palines/tools/text-stats/schemas.ts"
+import { z } from "zod";
+
+export const textStatsInput = z.object({ text: z.string() });
+export const textStatsResult = z.object({ words: z.number() });
+```
+
+```tsx title="palines/tools/text-stats/renderer.tsx"
+"use client";
+
+import { defineToolRenderer } from "@/palines/core/tools/define-renderer";
+import { textStatsInput, textStatsResult } from "./schemas";
+
+export const TextStatsRenderer = defineToolRenderer({
+  inputSchema: textStatsInput,
+  outputSchema: textStatsResult,
+  render: ({ tool }) => {
+    if (tool.state !== "output-available") {
+      return <p>Counting words…</p>;
+    }
+    return <p>{tool.output.words} words</p>;
+  },
+});
+```
+
+The schemas determine the renderer's TypeScript props and validate persisted data at runtime. You do not need to import the server tool or infer an AI SDK tool type.
+
+| State              | Available data             |
+| ------------------ | -------------------------- |
+| `input-streaming`  | Tool call identity         |
+| `input-available`  | Validated input            |
+| `output-available` | Validated input and output |
+
+The shared renderer handles invalid data, pending approvals, denied requests, and execution errors. If the tool returns a Palines cost receipt, `EveToolResult` validates and unwraps it before passing visible output to the renderer.
+
+For an extracted view component, use `ToolRendererProps<typeof textStatsInput, typeof textStatsResult>` from `@/palines/core/tools/define-renderer`. The props still come from the schemas used for runtime validation.
+
+See [Authoring Tools](/tools/authoring) for native execution, receipts, descriptor metadata, and registration.

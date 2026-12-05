@@ -1,0 +1,11 @@
+export { CapabilitiesGrid } from "./capabilities-grid";
+export { ChangelogSection } from "./changelog-section";
+export { ContactSection } from "./contact-section";
+export { CtaSection } from "./cta-section";
+export { FaqSection } from "./faq-section";
+export { FeaturesSection } from "./features-section";
+export { HeroSection } from "./hero-section";
+export { HomeFooter } from "./home-footer";
+export { HomeHeader } from "./home-header";
+export { IntegrationsSection } from "./integrations-section";
+export { UseCasesSection } from "./use-cases-section";

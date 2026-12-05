@@ -1,0 +1,43 @@
+---
+title: Conversations
+description: "Edit and regenerate messages, compare model replies across branches, and steer an active turn while its answer is streaming."
+---
+
+A chat is the item you reopen from the sidebar. Within it, each branch has its own message history and native EVE session. The branches of an account chat share a workspace, including its sandbox files. [URL routing](/reference/routing) explains how Palines identifies the chat, branch, and session.
+
+## Branching
+
+Edit an earlier user message to try a different question, or regenerate an answer to get another response. Palines starts a branch from the selected point in the history. You can revisit the original answer and its later messages.
+
+<Frame>
+  <video
+    controls
+    playsinline
+    preload="none"
+    width="1280"
+    height="720"
+    aria-label="Switching between alternative replies with the message arrows"
+    poster="/docs/images/branching-poster.png"
+    src="/docs/images/branching.mp4"
+  />
+</Frame>
+
+Use the arrows next to a message with alternatives to change branches. A label such as `2/3` means you are viewing the second of three versions. Sending a new message continues the selected branch.
+
+Branching restores the conversation context up to the fork. Files in the shared workspace keep their current contents. For example, if a later turn changed a script, returning to an earlier message lets you revisit the discussion while the sandbox still contains the edited script.
+
+## Parallel responses
+
+Install [Parallel Responses](/plugins/parallel-responses) to let signed-in users compare replies to one prompt. In the composer's model selector, enable multiple models, choose models and response counts, then send the message. You can request several answers from the same model.
+
+Each response gets its own history. **Turns in the shared workspace run one at a time.** While one model works, another candidate can show **Waiting**. Changes the first model makes to workspace files are visible to the next model.
+
+Select a response card to view its branch. Cards show when a response is generating, needs input, or needs a retry. Switching the selected card changes what you see. Use the stop control on a running response to request cancellation.
+
+Each model call records its own usage. The optional [Credits plugin](/plugins/credits) applies charging policy. [Guest Chat](/plugins/guest-chat) uses a single model.
+
+## Follow up while a reply is running
+
+In an account chat, send a clarification while the selected response is streaming to steer the active turn. Palines sends the follow-up to that branch using its active model. To compare models on a new turn, wait for the current turn to finish. See [Execution & Recovery](/core/execution) for interrupted sends and cancellation.
+
+For a separate AI SDK app that needs a message tree and concurrent runs, see the [standalone thread package](/threads).

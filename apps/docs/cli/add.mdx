@@ -1,0 +1,78 @@
+---
+title: add
+description: "Install tools or plugins in an existing Palines app, inspect proposed file changes, and replace gateway, storage, or sandbox providers."
+---
+
+```bash
+npx palines@beta add [items...] [options]
+```
+
+Accepts built-in names, standard `@namespace/item` addresses, complete item URLs, and local registry JSON paths. Run inside a Palines app with `chat.config.ts`.
+
+Run `palines add --dry-run` in a terminal to browse tools, plugins, and providers and preview your selection. You can also enter a registry address. With `--yes` or in a script, supply the items or provider flags on the command line.
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `--plugin <item>` | None | Install a plugin by name or registry address. Repeat for multiple plugins |
+| `-y, --yes` | `false` | Skip Palines confirmation |
+| `-o, --overwrite` | `false` | Authorize overwriting modified or untracked source |
+| `--dry-run` | `false` | Resolve and report declared integrations and native entry paths without installing or writing app files |
+| `--files-only` | `false` | Export source and connection metadata to a temporary review directory |
+| `--replace` | `false` | Explicitly authorize exclusive provider replacement |
+| `--sandbox-provider <item>` | None | Select a native EVE sandbox by name or registry address |
+| `--gateway <item>` | Not applicable | Select an AI gateway |
+| `--storage-provider <item>` | Not applicable | Select file storage |
+| `--storage-config <json>` | Not applicable | Non-secret storage adapter options |
+| `-c, --cwd <cwd>` | Current directory | Destination app |
+
+```bash
+npx palines@beta add --plugin projects
+npx palines@beta add deep-research --yes
+npx palines@beta add @acme/my-tool
+npx palines@beta add ./my-tool.json --cwd apps/chat
+```
+
+Configure namespaces in `components.json`. The former `--registry` flag is removed. shadcn installs source and packages using the project's detected package manager, then Palines syncs local tool descriptors into typed registrations.
+
+Install optional implementations together or independently:
+
+```bash
+npx palines@beta add attachment-uploads mcp --sandbox-provider vercel --storage-provider vercel-blob --yes
+```
+
+Uploads require durable storage. EVE manages the agent sandbox and session files.
+
+UI plugins export typed contributions with `definePlugin`. The CLI updates generated installed-plugin lists and preserves your component edits and app layout JSX. Move slot components or wrap contributed components to customize placement and behavior.
+
+After direct shadcn source installation, regenerate registrations with `sync`:
+
+```bash
+npx palines@beta sync --cwd apps/chat
+```
+
+The command prints the selected integrations' credential requirements. Set the required values in `.env.local`. MCP needs `MCP_ENCRYPTION_KEY`. When adding a plugin that declares tables, run `bun run db:generate`, review the SQL, then run `bun run db:migrate`. See [plugin installation](/plugins/using-plugins#database-migrations).
+
+When you select the current storage provider again, you can keep its settings or edit them. With `--storage-config`, only the keys you supply change. Switching providers starts with the new provider’s settings.
+
+Exclusive alternatives require explicit replacement:
+
+```bash
+npx palines@beta add --storage-provider s3 --storage-config '{"bucket":"uploads","region":"eu-west-1"}' --replace --yes
+```
+
+`--yes` skips confirmation. It does not authorize replacement or overwriting edited files. Palines records installed-source hashes in `palines/installed-source.json`. Changed or untracked source is protected until you review it and explicitly pass `--overwrite`. This includes source installed with native shadcn, which has no Palines baseline. Keep the baseline in version control. Unrelated tools and plugins remain installed, and previous tool-provider source is retired only after registration succeeds.
+
+Gateway replacement updates the gateway discriminator and provider configuration while preserving your model IDs and runtime settings. Review those model IDs, configure the new gateway’s credentials, and run `bun run check-env`. Open the picker and send a message to verify the connection.
+
+If source installation or registration fails, the command exits unsuccessfully. Previous tool-provider source is restored, but newly installed source or packages may remain. Review the partial installation and retry the same `add` command with `--overwrite`, or integrate the source manually and run `sync`. This CLI supports creation, add, explicit exclusive replacement, and plugin removal with `palines remove`. It does not automatically upgrade older app templates.
+
+- [Tool Registry](/tools/overview) explains customizations.
+- [Tools](/tools/authoring) explains authoring.
+
+## Inspect activation first
+
+Run `palines add <item> --dry-run` to resolve the proposed installation and inspect its wiring before mutation. This can read a registry over the network. It does not install packages, run source, write app files, or record source hashes.
+
+The output separates app-owned integration modules, known Next.js/EVE entry paths, and ordinary framework source. It classifies explicit `~/` targets. Other shadcn destinations are reported as unresolved rather than guessed. Native path matches are an inventory, not proof that an export or framework setting activates them. Registering a database schema does not apply a migration.
+
+Use `--files-only` when you want source to review and connect manually. It exports files and metadata into a temporary directory without installing or activating them in your app. You cannot combine it with `--dry-run`.

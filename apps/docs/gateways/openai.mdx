@@ -1,0 +1,73 @@
+---
+title: "OpenAI Gateway"
+description: "Connect Palines directly to the OpenAI API, configure the provider key, and use OpenAI model identifiers for chat and image generation."
+---
+
+The OpenAI gateway connects Palines directly to the [OpenAI API](https://developers.openai.com/api/reference/overview) using the `@ai-sdk/openai` provider SDK. Use this when you only need OpenAI models and want the simplest setup with type-safe model IDs.
+
+## Setup
+
+1. Follow the [OpenAI quickstart](https://developers.openai.com/api/docs/quickstart) to create an API key
+2. Add to `.env.local`:
+
+```bash
+OPENAI_API_KEY=sk-...
+```
+
+3. Install the gateway source (add `--replace` when another gateway is installed):
+
+```bash
+bunx palines@beta add --gateway openai
+```
+
+In your existing `chat.config.ts`, merge the workflow values below into the `ai` block. Keep the other settings for your app.
+
+```typescript title="chat.config.ts"
+import { defineConfig } from "@/lib/config-schema";
+
+export default defineConfig({
+  ai: {
+    gateway: "openai",
+    workflows: {
+      chat: "gpt-5-mini",
+      title: "gpt-5-nano",
+    },
+  },
+});
+```
+
+## Authentication
+
+| Variable         | Description                   |
+| ---------------- | ----------------------------- |
+| `OPENAI_API_KEY` | Required. Your OpenAI API key |
+
+## Available Models
+
+The adapter reads `/v1/models` for your API key and treats each returned ID as a language model. That list can include IDs intended for other endpoints. Set the picker’s [model list](/customization/models#visibility-and-preferences) to offer only the chat models you have verified.
+
+## Model IDs
+
+Unlike the Vercel and OpenRouter gateways which use `provider/model` format, the OpenAI gateway uses bare model IDs since all models come from OpenAI:
+
+- `gpt-5-mini`
+- `gpt-5-nano`
+- `gpt-4o`
+- `o3-mini`
+
+The gateway provides **type-safe model IDs** extracted from the `@ai-sdk/openai` SDK, giving you autocomplete in `chat.config.ts`.
+
+## Image Generation
+
+The OpenAI gateway supports dedicated image models through `createImageModel()`:
+
+- `gpt-image-1`
+- `gpt-image-1.5`
+- `dall-e-3`
+
+This enables the built-in [Image Generation](/tools/generate-image) feature.
+
+## Related
+
+- [Gateways Overview](/gateways/overview) for the full gateway comparison
+- [Vercel Gateway](/gateways/vercel) for multi-provider access via a single key

@@ -1,0 +1,58 @@
+---
+title: config
+description: "Print the effective configuration for a Palines project as JSON, including the defaults applied to the values in chat.config.ts."
+---
+
+Defaults from `applyDefaults` are merged into your `chat.config.ts` and the result is printed as JSON.
+
+```bash
+npx palines@beta config [options]
+```
+
+## Options
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-c, --cwd <cwd>` | `cwd` | The working directory (defaults to current directory). |
+
+## How it works
+
+The command spawns a short-lived process using your package manager inside your project directory that:
+
+1. Imports your `chat.config.ts`
+2. Passes it through `applyDefaults` from `@/lib/config-schema`
+3. Prints the result as formatted JSON to stdout
+
+This means the output always reflects the effective configuration your app will use at runtime, including any defaults that are not explicitly set in `chat.config.ts`.
+
+## Example
+
+The following excerpt shows runtime configuration, including model defaults and behavior settings. Installed implementations are selected separately through the CLI.
+
+```bash
+npx palines@beta config
+```
+
+```json
+{
+  "appName": "My Chat App",
+  "ai": {
+    "gateway": "vercel",
+    "tools": {
+      "followupSuggestions": { "enabled": true }
+    }
+  },
+  "features": {
+    "parallelResponses": true
+  },
+  "authentication": {
+    "github": true
+  }
+}
+```
+
+Run from a different directory:
+
+```bash
+npx palines@beta config --cwd ./apps/chat
+```
